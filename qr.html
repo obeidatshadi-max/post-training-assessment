@@ -63,10 +63,10 @@
 </head>
 <body>
   <div class="card">
-    <h1>Post-Training Feedback</h1>
+    <h1 id="qrTitle">Post-Training Feedback</h1>
     <p>Scan to start the assessment on your phone</p>
     <div id="qrcode"></div>
-    <div class="url">https://post-training-assessment.netlify.app</div>
+    <div class="url" id="qrUrl">https://post-training-assessment.netlify.app</div>
     <div class="btns">
       <button class="btn-primary" onclick="downloadQR()">⬇ Download PNG</button>
       <button class="btn-outline" onclick="window.print()">🖨 Print</button>
@@ -74,8 +74,14 @@
   </div>
 
   <script>
+    // qr.html?s=<session code>&name=<session name> → QR for that session's link
+    const params = new URLSearchParams(location.search);
+    const slug = params.get('s');
+    const TARGET = 'https://post-training-assessment.netlify.app/' + (slug ? '?s=' + encodeURIComponent(slug) : '');
+    if (params.get('name')) document.getElementById('qrTitle').textContent = params.get('name');
+    document.getElementById('qrUrl').textContent = TARGET;
     const QR_API = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=' +
-                   encodeURIComponent('https://post-training-assessment.netlify.app');
+                   encodeURIComponent(TARGET);
 
     // Display QR image
     const img = document.createElement('img');
@@ -91,7 +97,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'post-training-feedback-qr.png';
+        a.download = 'qr-' + (slug || 'post-training-feedback') + '.png';
         a.click();
         URL.revokeObjectURL(url);
       } catch(e) {

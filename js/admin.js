@@ -43,7 +43,17 @@ async function checkSession() {
 async function showDashboard() {
   document.getElementById('loginWrap').style.display = 'none';
   document.getElementById('dashboard').style.display = 'block';
+  await loadBank(); // sessions + questions (admin-bank.js); fills the session filter
   await loadSubmissions();
+}
+
+function rowTotal(r) {
+  return r.total || (r.questions_snapshot || []).length || 12;
+}
+
+function sessionName(id) {
+  const s = (typeof SESSIONS !== 'undefined' ? SESSIONS : []).find(x => x.id === id);
+  return s ? s.name : '—';
 }
 
 // ── Data ──────────────────────────────────────────
@@ -60,6 +70,7 @@ async function loadSubmissions() {
   allSubmissions = data || [];
   updateStats(allSubmissions);
   applyFilters();
+  renderSessions(); // refresh submission counts per session
 }
 
 function updateStats(rows) {
@@ -78,9 +89,11 @@ function applyFilters() {
   const to = document.getElementById('filterTo').value;
   const score = document.getElementById('filterScore').value;
   const flag = document.getElementById('filterFlag').value;
+  const sessionId = document.getElementById('filterSession').value;
 
   filtered = allSubmissions.filter(r => {
     const date = r.created_at.slice(0, 10);
+    if (sessionId !== 'all' && r.session_id !== sessionId) return false;
     if (from && date < from) return false;
     if (to && date > to) return false;
     if (score === 'pass' && r.score_pct < 70) return false;
@@ -114,10 +127,12 @@ function renderTable(rows) {
     nameTd.textContent = r.name;
     const mobileTd = document.createElement('td');
     mobileTd.textContent = r.mobile || r.email || '—';
+    const sessionTd = document.createElement('td');
+    sessionTd.textContent = sessionName(r.session_id);
     const scoreTd = document.createElement('td');
     const badge = document.createElement('span');
     badge.className = 'badge ' + scoreClass;
-    badge.textContent = r.score + '/12 (' + r.score_pct + '%)';
+    badge.textContent = r.score + '/' + rowTotal(r) + ' (' + r.score_pct + '%)';
     scoreTd.appendChild(badge);
     const autoTd = document.createElement('td');
     autoTd.textContent = r.auto_flagged ? '⚑' : '—';
@@ -130,6 +145,7 @@ function renderTable(rows) {
 
     tr.appendChild(nameTd);
     tr.appendChild(mobileTd);
+    tr.appendChild(sessionTd);
     tr.appendChild(scoreTd);
     tr.appendChild(autoTd);
     tr.appendChild(trainerTd);
@@ -141,14 +157,16 @@ function renderTable(rows) {
 
 // ── CSV Export ────────────────────────────────────
 function exportCSV() {
-  const headers = ['Name', 'Mobile', 'Email', 'Score', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date', 'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
+  const headers = ['Name', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date', 'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
   const escapeCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
 
   const rows = filtered.map(r => [
     r.name,
     r.mobile,
     r.email,
+    sessionName(r.session_id),
     r.score,
+    rowTotal(r),
     r.score_pct,
     r.auto_flagged ? 'Yes' : 'No',
     r.trainer_flagged ? 'Yes' : 'No',
@@ -181,14 +199,15 @@ function openPanel(row) {
 
   const scoreColor = row.score_pct >= 70 ? '#16A34A' : row.score_pct >= 50 ? '#D97706' : '#DC2626';
   const panelScore = document.getElementById('panelScore');
-  panelScore.textContent = row.score + '/12 — ' + row.score_pct + '%';
+  panelScore.textContent = row.score + '/' + rowTotal(row) + ' — ' + row.score_pct + '%';
   panelScore.style.color = scoreColor;
 
   // MCQ answers
   const answersEl = document.getElementById('panelAnswers');
   answersEl.innerHTML = '';
-  QUESTIONS.forEach(q => {
-    const userKey = row.answers[q.id];
+  // Use the copy of the questions saved with this submission, so later edits don't change old results.
+  (row.questions_snapshot || []).forEach(q => {
+    const userKey = (row.answers || {})[q.id];
     const isCorrect = userKey === q.correct;
     const userOpt = q.options.find(o => o.key === userKey);
     const correctOpt = q.options.find(o => o.key === q.correct);

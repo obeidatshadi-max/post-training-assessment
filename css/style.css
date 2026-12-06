@@ -1047,3 +1047,61 @@ tr:hover td {
   *, *::before, *::after { transition: none !important; animation: none !important; }
   .screen.active { animation: none; }
 }
+
+/* -----------------------------------------
+   Admin — tabs, question bank, sessions
+   ----------------------------------------- */
+.admin-tabs { display: flex; gap: 6px; max-width: 1200px; margin: 18px auto 0; padding: 0 16px; flex-wrap: wrap; }
+.admin-tab { background: var(--card); border: 1px solid var(--border); color: var(--muted); font-weight: 600; font-size: 0.9rem; padding: 10px 18px; border-radius: 999px; cursor: pointer; min-height: 44px; font-family: inherit; }
+.admin-tab:hover { color: var(--primary); }
+.admin-tab.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.tab-section { display: none; }
+.tab-section.active { display: block; }
+
+.check-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+.check-label input { width: auto; min-height: 0; }
+.field-hint { font-size: 0.78rem; color: var(--muted); margin-top: 4px; }
+.empty-note { text-align: center; padding: 24px; color: var(--muted); font-size: 0.88rem; }
+.bank-error { margin-bottom: 12px; }
+
+.item-list { display: flex; flex-direction: column; gap: 10px; }
+.item-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-sm); padding: 14px 16px; display: flex; gap: 14px; align-items: flex-start; justify-content: space-between; flex-wrap: wrap; }
+.item-card.archived { opacity: 0.6; }
+.item-main { flex: 1; min-width: 240px; }
+.item-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 6px; }
+.item-title { font-weight: 600; font-size: 0.95rem; }
+.item-ar { font-size: 0.9rem; color: var(--muted); margin-top: 2px; }
+.item-sub { font-size: 0.8rem; color: var(--muted); margin-top: 4px; }
+.item-link { font-size: 0.78rem; word-break: break-all; display: inline-block; margin-top: 4px; }
+.item-actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.item-actions .btn { width: auto; }
+.badge-topic { background: var(--primary-light); color: var(--primary-dark); }
+.btn-danger-outline { color: var(--danger); border-color: var(--danger); }
+.btn-danger-outline:hover:not(:disabled) { background: #FEF2F2; }
+
+.editor-panel { width: min(620px, 100vw); }
+.editor-footer { border-top: 1px solid var(--border); padding: 12px 20px; flex-shrink: 0; background: #fff; }
+.editor-actions { display: flex; gap: 10px; justify-content: flex-end; }
+.editor-actions .btn { width: auto; }
+
+.option-edit { display: flex; gap: 10px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
+.option-edit:last-child { border-bottom: none; }
+.option-correct { display: flex; flex-direction: column; align-items: center; gap: 2px; font-weight: 700; cursor: pointer; padding-top: 10px; }
+.option-correct input { width: 18px; height: 18px; min-height: 0; accent-color: var(--success); }
+.option-fields { flex: 1; display: flex; flex-direction: column; gap: 6px; }
+
+.pick-list { border: 1px solid var(--border); border-radius: var(--radius-sm); max-height: 300px; overflow-y: auto; }
+.pick-row { display: flex; gap: 6px; align-items: center; padding: 8px 10px; border-bottom: 1px solid var(--border); font-size: 0.86rem; }
+.pick-row:last-child { border-bottom: none; }
+.pick-row.archived { opacity: 0.55; }
+.pick-num { min-width: 22px; height: 22px; border-radius: 50%; background: var(--primary-light); color: var(--primary-dark); font-weight: 700; font-size: 0.75rem; display: inline-flex; align-items: center; justify-content: center; }
+.pick-text { flex: 1; }
+.pick-text small { color: var(--muted); }
+.pick-btn { background: #fff; border: 1px solid var(--border); border-radius: 8px; min-width: 32px; min-height: 32px; cursor: pointer; font-family: inherit; font-size: 0.85rem; }
+.pick-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+.pick-btn:disabled { opacity: 0.35; cursor: default; }
+.pick-add { padding: 0 10px; color: var(--primary); font-weight: 600; }
+.pick-toolbar { display: flex; gap: 8px; margin-bottom: 8px; }
+.pick-toolbar select { flex: 1; }
+.pick-toolbar .btn { width: auto; }
+.filter-bar .btn { width: auto; }

@@ -4,15 +4,15 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Post-Training Feedback</title>
-  <meta name="description" content="Sales &amp; Communication Skills post-training assessment — 12 questions, 5 minutes." />
+  <meta name="description" content="Sales &amp; Communication Skills post-training assessment — 5 minutes." />
   <meta property="og:type" content="website" />
   <meta property="og:title" content="Sales &amp; Communication Skills Assessment" />
-  <meta property="og:description" content="Post-Training Feedback · 12 Questions · 5 Minutes" />
+  <meta property="og:description" content="Post-Training Feedback · 5 Minutes" />
   <meta property="og:image" content="https://post-training-assessment.netlify.app/og-image.png" />
   <meta property="og:url" content="https://post-training-assessment.netlify.app/" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Sales &amp; Communication Skills Assessment" />
-  <meta name="twitter:description" content="Post-Training Feedback · 12 Questions · 5 Minutes" />
+  <meta name="twitter:description" content="Post-Training Feedback · 5 Minutes" />
   <meta name="twitter:image" content="https://post-training-assessment.netlify.app/og-image.png" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -60,7 +60,7 @@
     <!-- Screen 2: MCQ (content rendered by JS) -->
     <div class="screen" id="screenMCQ">
       <div class="progress-wrap">
-        <div class="progress-label" id="progressLabel">Question 1 of 12</div>
+        <div class="progress-label" id="progressLabel"></div>
         <div class="progress-bar"><div class="progress-fill" id="progressFill" style="width:8%"></div></div>
       </div>
       <div class="card">
@@ -94,6 +94,14 @@
       </div>
     </div>
 
+    <!-- Screen: link closed / unknown session -->
+    <div class="screen" id="screenClosed">
+      <div class="card text-center">
+        <h2 class="mb-16" id="closedTitle">Assessment not available</h2>
+        <p class="text-muted" id="closedMsg"></p>
+      </div>
+    </div>
+
     <!-- Screen 4: Results -->
     <div class="screen" id="screenResults">
       <div class="card text-center">
@@ -121,7 +129,6 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>
   <script src="js/i18n.js"></script>
-  <script src="js/questions.js"></script>
   <script src="js/assessment.js"></script>
 </body>
 </html>
