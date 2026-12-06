@@ -39,6 +39,35 @@ function untaggedCount(rows) {
   return rows.filter(r => journalSkills(r).length && recallScore(r) === null).length;
 }
 
+// People whose skills are all matched (the base for recall percentages)
+function taggedJournalCount(rows) {
+  return rows.filter(r => recallScore(r) !== null).length;
+}
+
+// Recall shown to the trainer: distinct workshop topics named, e.g. "2 topics"; "—" until all matched
+function recallLabel(row) {
+  const s = recallScore(row);
+  return s === null ? '—' : s + (s === 1 ? ' topic' : ' topics');
+}
+
+// Save one tag for one person. Saves for the same person run one after another, each starting from
+// the tags the previous one saved, so quick changes don't overwrite each other. The row is passed in,
+// so closing the panel or opening someone else meanwhile can't send the tags to the wrong person.
+// update(id, tags) must reject when the save fails; then the row's tags stay as they were.
+function queueTagSave(row, index, value, update) {
+  const run = async () => {
+    const tags = { ...(row.journal_tags || {}) };
+    if (value) tags[index] = value; else delete tags[index];
+    await update(row.id, tags);
+    row.journal_tags = tags;
+    return tags;
+  };
+  const p = (row._tagQueue || Promise.resolve()).then(run, run);
+  row._tagQueue = p.catch(() => {});
+  return p;
+}
+
 if (typeof module !== 'undefined') {
-  module.exports = { journalSkills, rowTopics, recallScore, skillRecallCounts, untaggedCount };
+  module.exports = { journalSkills, rowTopics, recallScore, skillRecallCounts, untaggedCount,
+    taggedJournalCount, recallLabel, queueTagSave };
 }

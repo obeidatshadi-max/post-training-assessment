@@ -155,7 +155,7 @@ function renderTable(rows) {
     tr.appendChild(scoreTd);
     const recall = recallScore(r);
     const recallTd = document.createElement('td');
-    recallTd.textContent = recall === null ? '—' : recall + '/' + journalSkills(r).length;
+    recallTd.textContent = recallLabel(r);
     tr.appendChild(recallTd);
     tr.appendChild(autoTd);
     tr.appendChild(trainerTd);
@@ -372,7 +372,7 @@ function renderJournalPanel(row) {
       ...options.map(v => el('option', { value: v, text: v || '— match to topic —' })),
       el('option', { value: 'none', text: 'Not a workshop skill' }));
     sel.value = current;
-    sel.addEventListener('change', () => saveJournalTag(i, sel.value, sel, current));
+    sel.addEventListener('change', () => saveJournalTag(row, i, sel.value));
     return el('div', { class: 'journal-skill-row' }, el('div', { dir: 'auto', class: 'journal-text', text: (i + 1) + '. ' + s }), sel);
   });
 
@@ -381,21 +381,22 @@ function renderJournalPanel(row) {
     text('Business goal (year)', j.goal),
     el('div', { class: 'journal-item' }, el('div', { class: 'journal-label', text: 'Skills learned (from memory)' }), ...skillRows),
     el('div', { class: 'journal-recall', text: skills.length
-      ? (score === null ? 'Recall: match every skill to score it' : 'Recall: ' + score + ' / ' + skills.length + ' skills are workshop topics')
+      ? (score === null ? 'Recall: match every skill to score it' : 'Recall: ' + recallLabel(row) + ' of the workshop named from memory')
       : '' }),
     text('Next quarter', j.quarter), text('Next month', j.month), text('Next week', j.week));
 }
 
-async function saveJournalTag(index, value, sel, previous) {
-  if (!activeRow) return;
-  const tags = { ...(activeRow.journal_tags || {}) };
-  if (value) tags[index] = value; else delete tags[index];
-  const { error } = await db.from('submissions').update({ journal_tags: tags }).eq('id', activeRow.id);
-  if (error) { console.error('Journal tag save failed:', error.message); sel.value = previous; return; }
-  activeRow.journal_tags = tags;
-  const idx = allSubmissions.findIndex(r => r.id === activeRow.id);
-  if (idx >= 0) allSubmissions[idx].journal_tags = tags;
-  renderJournalPanel(activeRow);
+async function saveJournalTag(row, index, value) {
+  try {
+    await queueTagSave(row, index, value, async (id, tags) => {
+      const { error } = await db.from('submissions').update({ journal_tags: tags }).eq('id', id);
+      if (error) throw error;
+    });
+  } catch (e) {
+    console.error('Journal tag save failed:', e.message);
+  }
+  // row is the same object as in allSubmissions; redraw the panel only if it still shows this person
+  if (activeRow === row) renderJournalPanel(row);
   applyFilters();
   renderInsights();
 }
