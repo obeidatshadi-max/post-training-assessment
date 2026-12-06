@@ -39,6 +39,15 @@ function applyLang() {
   document.getElementById('orText').textContent = t('orText', lang);
   document.getElementById('startBtn').textContent = t('startBtn', lang);
   document.getElementById('openTitle').textContent = t('openTitle', lang);
+  ['journalTitle', 'journalIntro', 'jGoalLabel', 'jGoalHint', 'jSkillsLabel', 'jSkillsHint',
+   'jActivitiesLabel', 'jActivitiesHint', 'journalRequired'].forEach(id => {
+    const e = document.getElementById(id === 'journalRequired' ? 'journalError' : id);
+    if (id !== 'journalRequired' || e.classList.contains('visible')) e.textContent = t(id, lang);
+  });
+  document.getElementById('jQuarterLabel').textContent = t('jQuarter', lang);
+  document.getElementById('jMonthLabel').textContent = t('jMonth', lang);
+  document.getElementById('jWeekLabel').textContent = t('jWeek', lang);
+  document.getElementById('journalNextBtn').textContent = t('journalNext', lang);
   renderOpenQuestions();
   ['aboutTitle', 'roleLabel', 'yearsLabel', 'regionLabel', 'confLabel', 'commitLabel'].forEach(id => {
     document.getElementById(id).textContent = t(id, lang);
@@ -262,6 +271,35 @@ async function handleStart() {
   btn.disabled = false;
   btn.textContent = t('startBtn', lang);
   currentQ = 0;
+  showScreen('screenJournal');
+}
+
+// ── Learning journal (before the quiz) ────────────
+function readJournal() {
+  const v = id => document.getElementById(id).value.trim();
+  return {
+    goal: v('jGoal'),
+    skills: ['jSkill1', 'jSkill2', 'jSkill3'].map(v).filter(Boolean),
+    quarter: v('jQuarter'),
+    month: v('jMonth'),
+    week: v('jWeek')
+  };
+}
+
+function handleJournalNext() {
+  const j = readJournal();
+  const errEl = document.getElementById('journalError');
+  const empty = [!j.goal && 'jGoal', !j.skills.length && 'jSkill1', !j.quarter && 'jQuarter',
+    !j.month && 'jMonth', !j.week && 'jWeek'].filter(Boolean);
+  if (empty.length) {
+    errEl.textContent = t('journalRequired', lang);
+    errEl.classList.add('visible');
+    const first = document.getElementById(empty[0]);
+    flash(first);
+    first.focus();
+    return;
+  }
+  errEl.textContent = ''; errEl.classList.remove('visible');
   showScreen('screenMCQ');
   renderQuestion(currentQ);
 }
@@ -397,8 +435,9 @@ async function handleSubmit() {
     p_ratings: ratings,
     p_commitment: document.getElementById('commitInput').value
   };
-  let { data, error } = await db.rpc('pta_submit_v2', { ...v2, p_company: participantCompany });
+  let { data, error } = await db.rpc('pta_submit_v3', { ...v2, p_company: participantCompany, p_journal: readJournal() });
   // Database not upgraded yet: step back to the older submits so nobody loses their answers.
+  if (error && error.code === 'PGRST202') ({ data, error } = await db.rpc('pta_submit_v2', { ...v2, p_company: participantCompany }));
   if (error && error.code === 'PGRST202') ({ data, error } = await db.rpc('pta_submit_v2', v2));
   if (error && error.code === 'PGRST202') ({ data, error } = await db.rpc('pta_submit', base));
 
