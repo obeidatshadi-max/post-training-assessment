@@ -1278,3 +1278,4 @@ tr:hover td {
 .step-line { text-align: center; font-weight: 700; color: var(--primary); font-size: .95rem; margin: 4px 0 12px; }
 .admin-home { cursor: pointer; }
 .live-leave { margin-top: 24px; }
+.result-note { margin: 0 0 12px; text-align: center; }

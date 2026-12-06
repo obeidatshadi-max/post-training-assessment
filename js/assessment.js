@@ -470,6 +470,7 @@ async function handleSubmit() {
   if (data.error) return fail('submitError');
 
   QUIZ.forEach(q => { q.correct = (data.correct || {})[q.id]; });
+  clearDraft();
   showResults(data.score, data.score_pct);
 }
 
@@ -495,9 +496,12 @@ function showResults(score, score_pct) {
 
   const list = document.getElementById('resultsList');
   list.innerHTML = '';
+  const note = document.createElement('p');
+  note.className = 'text-muted result-note';
+  note.textContent = t('reviewNote', lang);
+  list.appendChild(note);
   QUIZ.forEach(q => {
     const isCorrect = answers[q.id] === q.correct;
-    const correctOpt = q.options.find(o => o.key === q.correct);
     const yourOpt = q.options.find(o => o.key === answers[q.id]);
 
     const div = document.createElement('div');
@@ -525,16 +529,9 @@ function showResults(score, score_pct) {
     if (!isCorrect) {
       const detail = document.createElement('div');
       detail.className = 'result-detail';
+      // The correct option is not shown: others in the room may still be answering. The trainer goes through it.
       const yourText = yourOpt ? (yourOpt[lang] || yourOpt.en) : '—';
-      const correctText = correctOpt ? (correctOpt[lang] || correctOpt.en) : '—';
       detail.appendChild(document.createTextNode(t('yourAnswerLabel', lang) + ' ' + yourText));
-      detail.appendChild(document.createElement('br'));
-      const correctLabel = document.createElement('span');
-      const strong = document.createElement('strong');
-      strong.textContent = correctText;
-      correctLabel.appendChild(document.createTextNode(t('correctLabel', lang) + ' '));
-      correctLabel.appendChild(strong);
-      detail.appendChild(correctLabel);
       div.appendChild(detail);
     }
 
@@ -580,7 +577,38 @@ async function loadQuiz() {
   document.title = SESSION.name;
   startBtn.disabled = false;
   applyLang();
+  restoreDraft();
 }
+
+// ── Draft: unfinished answers kept on this phone (js/draft.js) ──
+let draftTimer = null;
+function saveDraft() {
+  if (!SESSION || lastResult) return;
+  clearTimeout(draftTimer);
+  draftTimer = setTimeout(() => {
+    const fields = {};
+    DRAFT_FIELDS.forEach(id => { const n = document.getElementById(id); if (n && n.value) fields[id] = n.value; });
+    try { localStorage.setItem(draftKey(SESSION.slug), buildDraft({ fields, answers, confidence, ratings }, Date.now())); } catch (e) { /* storage full or blocked */ }
+  }, 300);
+}
+
+function restoreDraft() {
+  let d = null;
+  try { d = readDraft(localStorage.getItem(draftKey(SESSION.slug)), Date.now(), QUIZ.map(q => q.id)); } catch (e) { d = null; }
+  if (!d) return;
+  Object.entries(d.fields).forEach(([id, v]) => { const n = document.getElementById(id); if (n) n.value = v; });
+  Object.assign(answers, d.answers);
+  Object.assign(confidence, d.confidence);
+  Object.assign(ratings, d.ratings);
+  applyLang();   // redraws the rating chips with the restored values
+}
+
+function clearDraft() {
+  clearTimeout(draftTimer);
+  try { if (SESSION) localStorage.removeItem(draftKey(SESSION.slug)); } catch (e) { /* ignore */ }
+}
+
+['input', 'change', 'click'].forEach(ev => document.addEventListener(ev, saveDraft));
 
 applyLang();
 loadQuiz();
