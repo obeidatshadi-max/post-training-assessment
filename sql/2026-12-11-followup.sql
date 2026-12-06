@@ -29,6 +29,15 @@ alter table public.pta_followups enable row level security;
 create policy pta_followups_admin on public.pta_followups for all to authenticated
   using (public.pta_is_admin()) with check (public.pta_is_admin());
 
+-- Wrong tries per contact: 5 in one hour lock that contact (stops guessing first names)
+create table public.pta_followup_fails (
+  session_id uuid not null,
+  contact    text not null,
+  at         timestamptz not null default now()
+);
+create index pta_followup_fails_idx on public.pta_followup_fails (session_id, contact, at);
+alter table public.pta_followup_fails enable row level security;   -- no policy: only the functions below touch it
+
 -- First name as compared: first word, lower case, common Arabic letter variants unified
 create function public.pta_first_name_key(p text)
 returns text language sql immutable as $$
@@ -37,24 +46,31 @@ $$;
 
 -- Finds the day-1 submission: quiz link + contact + first name. Null when anything does not match.
 create function public.pta_followup_person(p_slug text, p_contact text, p_first_name text)
-returns public.submissions language plpgsql stable security definer set search_path = public as $$
+returns public.submissions language plpgsql volatile security definer set search_path = public as $$
 declare
   v_session uuid; v_contact text := lower(trim(coalesce(p_contact, ''))); r public.submissions;
 begin
   select id into v_session from public.pta_sessions
   where case when coalesce(trim(p_slug), '') = '' then is_default else slug = lower(trim(p_slug)) end;
   if v_session is null or v_contact = '' or public.pta_first_name_key(p_first_name) = '' then return null; end if;
+  if (select count(*) from public.pta_followup_fails
+      where session_id = v_session and contact = v_contact and at > now() - interval '1 hour') >= 5 then
+    raise exception 'pta_locked';
+  end if;
   select * into r from public.submissions s
   where s.session_id = v_session
     and (case when position('@' in v_contact) > 0 then lower(s.email) = v_contact else s.mobile = v_contact end)
     and public.pta_first_name_key(s.name) = public.pta_first_name_key(p_first_name)
   order by s.created_at desc limit 1;
+  if r.id is null then
+    insert into public.pta_followup_fails (session_id, contact) values (v_session, v_contact);
+  end if;
   return r;
 end;
 $$;
 
 create function public.pta_followup_find(p_slug text, p_contact text, p_first_name text)
-returns jsonb language plpgsql stable security definer set search_path = public as $$
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
 declare
   r public.submissions; v_open boolean;
 begin
@@ -62,10 +78,15 @@ begin
   where case when coalesce(trim(p_slug), '') = '' then is_default else slug = lower(trim(p_slug)) end;
   if v_open is null then return jsonb_build_object('error', 'not_found'); end if;
   if not v_open then return jsonb_build_object('error', 'not_open'); end if;
-  r := public.pta_followup_person(p_slug, p_contact, p_first_name);
+  begin
+    r := public.pta_followup_person(p_slug, p_contact, p_first_name);
+  exception when raise_exception then
+    if sqlerrm = 'pta_locked' then return jsonb_build_object('error', 'locked'); end if;
+    raise;
+  end;
   if r.id is null then return jsonb_build_object('error', 'not_found'); end if;
   return jsonb_build_object(
-    'name', r.name,
+    'name', split_part(regexp_replace(trim(r.name), '\s+', ' ', 'g'), ' ', 1),   -- first name only
     'days_since', floor(extract(epoch from now() - r.created_at) / 86400)::int,
     'already', exists (select 1 from public.pta_followups where submission_id = r.id),
     'goal', nullif(r.journal ->> 'goal', ''),
@@ -87,7 +108,12 @@ begin
   where case when coalesce(trim(p_slug), '') = '' then is_default else slug = lower(trim(p_slug)) end;
   if v_open is null then return jsonb_build_object('error', 'not_found'); end if;
   if not v_open then return jsonb_build_object('error', 'not_open'); end if;
-  r := public.pta_followup_person(p_slug, p_contact, p_first_name);
+  begin
+    r := public.pta_followup_person(p_slug, p_contact, p_first_name);
+  exception when raise_exception then
+    if sqlerrm = 'pta_locked' then return jsonb_build_object('error', 'locked'); end if;
+    raise;
+  end;
   if r.id is null then return jsonb_build_object('error', 'not_found'); end if;
 
   -- skills: trimmed, non-empty, at most 3 of 200 characters

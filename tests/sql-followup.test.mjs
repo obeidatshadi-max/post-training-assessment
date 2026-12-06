@@ -112,6 +112,16 @@ test('day-1 submission without a journal still works', async () => {
   assert.ok(!(await submit(c, 'Hadi', { activities: {} })).error);
 });
 
+test('5 wrong names in an hour lock that contact; only the first name is returned', async () => {
+  await open(true);
+  const c = await day1('Nour Haddad');
+  assert.equal((await find(c, 'Nour')).name, 'Nour');
+  for (let i = 0; i < 5; i++) assert.equal((await find(c, 'guess' + i)).error, 'not_found');
+  assert.equal((await find(c, 'Nour')).error, 'locked');
+  assert.equal((await submit(c, 'Nour')).error, 'locked');
+  assert.equal((await db.query(`select has_table_privilege('anon', 'public.pta_followup_fails', 'select') ok`)).rows[0].ok, false);
+});
+
 test('deleting the day-1 submission removes its follow-up', async () => {
   await open(true);
   const c = await day1('Rami');
