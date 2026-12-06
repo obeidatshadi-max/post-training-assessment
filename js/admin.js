@@ -162,7 +162,12 @@ function exportCSV() {
     'Role', 'Experience', 'Region', 'Useful (1-5)', 'Confident to apply (1-5)', 'Will apply first',
     'Mastered', 'Right but unsure', 'Knows the gap', 'Misconceptions',
     'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
-  const escapeCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  // Quote every cell; a leading ' stops Excel from running text that starts like a formula
+  const escapeCell = v => {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
 
   const rows = filtered.map(r => [
     r.name,

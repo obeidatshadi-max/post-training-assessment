@@ -59,7 +59,12 @@ begin
     'relevance', case when new.ratings ->> 'relevance' ~ '^[1-5]$' then (new.ratings ->> 'relevance')::int end,
     'apply',     case when new.ratings ->> 'apply'     ~ '^[1-5]$' then (new.ratings ->> 'apply')::int end));
 
-  new.commitment := left(coalesce(trim(new.commitment), ''), 120);
+  -- commitment: only a topic of this quiz, or 'other'
+  new.commitment := case
+    when new.commitment = 'other' then 'other'
+    when exists (select 1 from jsonb_array_elements(new.questions_snapshot) q where q ->> 'topic' = new.commitment)
+      then new.commitment
+    else '' end;
   return new;
 end;
 $$;
