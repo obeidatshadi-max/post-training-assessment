@@ -36,7 +36,10 @@ create table public.pta_followup_fails (
   at         timestamptz not null default now()
 );
 create index pta_followup_fails_idx on public.pta_followup_fails (session_id, contact, at);
-alter table public.pta_followup_fails enable row level security;   -- no policy: only the functions below touch it
+alter table public.pta_followup_fails enable row level security;
+-- Trainer may clear a lock (someone else's wrong tries can lock a person out for up to an hour)
+create policy pta_followup_fails_admin on public.pta_followup_fails for all to authenticated
+  using (public.pta_is_admin()) with check (public.pta_is_admin());
 
 -- First name as compared: first word, lower case, common Arabic letter variants unified
 create function public.pta_first_name_key(p text)
@@ -53,6 +56,8 @@ begin
   select id into v_session from public.pta_sessions
   where case when coalesce(trim(p_slug), '') = '' then is_default else slug = lower(trim(p_slug)) end;
   if v_session is null or v_contact = '' or public.pta_first_name_key(p_first_name) = '' then return null; end if;
+  -- one lookup per contact at a time, so parallel guesses cannot all pass the count below
+  perform pg_advisory_xact_lock(hashtext(v_session::text || '|' || v_contact));
   if (select count(*) from public.pta_followup_fails
       where session_id = v_session and contact = v_contact and at > now() - interval '1 hour') >= 5 then
     raise exception 'pta_locked';

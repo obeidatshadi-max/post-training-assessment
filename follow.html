@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>30 days later</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <header class="app-header">
+    <div class="header-text">
+      <h1 id="fHeader">30 days later</h1>
+      <p id="fSub">Follow-up after the training</p>
+    </div>
+    <div class="header-actions">
+      <button class="lang-btn" id="homeBtn" onclick="location.href='index.html'">Home</button>
+      <button class="lang-btn" id="langBtn" onclick="toggleFollowLang()">عر</button>
+    </div>
+  </header>
+  <div class="container">
+    <div class="step-line" id="stepLine" hidden></div>
+    <div class="card" id="fCard"></div>
+  </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/contact.js"></script>
+  <script src="js/follow.js"></script>
+</body>
+</html>
