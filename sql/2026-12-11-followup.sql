@@ -41,10 +41,17 @@ alter table public.pta_followup_fails enable row level security;
 create policy pta_followup_fails_admin on public.pta_followup_fails for all to authenticated
   using (public.pta_is_admin()) with check (public.pta_is_admin());
 
--- First name as compared: first word, lower case, common Arabic letter variants unified
+-- First name as compared: lower case, no tashkeel/tatweel, common Arabic (and Kurdish/Persian keyboard)
+-- letter variants unified; first word, joined with the next one after Abd / Abu ("عبد الله" = "عبدالله")
 create function public.pta_first_name_key(p text)
 returns text language sql immutable as $$
-  select translate(lower(split_part(regexp_replace(trim(coalesce(p, '')), '\s+', ' ', 'g'), ' ', 1)), 'أإآةى', 'اااهي')
+  with n as (
+    select regexp_split_to_array(
+      translate(regexp_replace(regexp_replace(lower(trim(coalesce(p, ''))), '[ً-ْـ]', '', 'g'), '\s+', ' ', 'g'),
+                'أإآةىیک', 'اااهييك'), ' ') w)
+  select case when w[1] in ('عبد', 'ابو', 'abd', 'abdul', 'abdel', 'abu') and coalesce(w[2], '') <> ''
+              then w[1] || w[2] else coalesce(w[1], '') end
+  from n
 $$;
 
 -- Finds the day-1 submission: quiz link + contact + first name. Null when anything does not match.

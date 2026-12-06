@@ -112,6 +112,20 @@ test('day-1 submission without a journal still works', async () => {
   assert.ok(!(await submit(c, 'Hadi', { activities: {} })).error);
 });
 
+test('compound first names (Abd / Abu), Kurdish letters and tashkeel match', async () => {
+  await open(true);
+  const k = n => db.query(`select public.pta_first_name_key($1) k`, [n]).then(x => x.rows[0].k);
+  assert.equal(await k('عبد الله محمد'), await k('عبدالله'));
+  assert.equal(await k('أبو بكر'), await k('ابوبكر'));
+  assert.equal(await k('Abdul Rahman Ali'), await k('abdulrahman'));
+  assert.notEqual(await k('عبد الله'), await k('عبد'));
+  assert.equal(await k('علی'), await k('علي'));
+  assert.equal(await k('مُحَمَّد'), await k('محمد'));
+  assert.equal(await k('محـمد'), await k('محمد'));
+  const c = await day1('عبد الرحمن حسن');
+  assert.ok(!(await find(c, 'عبدالرحمن')).error);
+});
+
 test('5 wrong names in an hour lock that contact; only the first name is returned', async () => {
   await open(true);
   const c = await day1('Nour Haddad');
