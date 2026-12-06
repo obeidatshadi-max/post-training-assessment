@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Live quiz</title>
+  <meta name="robots" content="noindex" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body class="live-body">
+  <header class="app-header">
+    <div class="header-text">
+      <h1 id="liveHeader">Live quiz</h1>
+      <p id="liveSub"></p>
+    </div>
+    <button class="lang-btn" id="langBtn" onclick="toggleLiveLang()">عر</button>
+  </header>
+
+  <div class="container">
+    <!-- Join -->
+    <div class="screen active" id="liveJoin">
+      <div class="card">
+        <div class="form-group">
+          <label id="liveCodeLabel" for="liveCode">Game code</label>
+          <input type="text" id="liveCode" inputmode="numeric" maxlength="6" autocomplete="off" class="live-code-input" />
+        </div>
+        <div class="form-group">
+          <label id="liveNameLabel" for="liveName">Your name</label>
+          <input type="text" id="liveName" maxlength="40" autocomplete="name" dir="auto" />
+        </div>
+        <button class="btn btn-primary" id="liveJoinBtn" onclick="handleJoin()">Join</button>
+        <div class="error-msg" id="liveJoinError"></div>
+      </div>
+    </div>
+
+    <!-- Play: lobby, get-ready, question, locked, result, final all render here -->
+    <div class="screen" id="livePlay">
+      <div class="live-status" id="liveStatus"></div>
+      <div class="live-big" id="liveBig"></div>
+      <div class="live-grid" id="liveGrid"></div>
+      <div class="live-msg" id="liveMsg"></div>
+      <div class="live-podium" id="livePodium"></div>
+    </div>
+
+    <div class="live-conn" id="liveConn" hidden></div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/live-common.js"></script>
+  <script src="js/live.js"></script>
+</body>
+</html>

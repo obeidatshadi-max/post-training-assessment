@@ -1211,3 +1211,24 @@ tr:hover td {
 .journal-tag { font: inherit; font-size: 0.8rem; padding: 4px 6px; border: 1.5px solid var(--border); border-radius: 6px; }
 .journal-recall { font-size: 0.82rem; font-weight: 700; margin: -2px 0 10px; }
 @media (max-width: 480px) { .journal-skill-row { grid-template-columns: 1fr; } }
+
+/* ── Live game: phone page ── */
+.live-code-input { font-size: 1.6rem; letter-spacing: 0.3em; text-align: center; font-weight: 700; }
+.live-status { text-align: center; color: var(--text-muted, #6B7280); font-weight: 600; margin: 8px 0; }
+.live-big { text-align: center; font-size: 3rem; font-weight: 800; min-height: 1.2em; color: var(--primary); }
+.live-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.live-opt { border: 0; border-radius: 14px; color: #fff; font: inherit; font-weight: 700; font-size: 1rem;
+  min-height: 110px; padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  gap: 6px; cursor: pointer; text-align: center; transition: opacity .15s, transform .1s; }
+.live-opt:active { transform: scale(.97); }
+.live-opt:disabled { opacity: .35; cursor: default; }
+.live-opt.live-picked { opacity: 1; outline: 4px solid #111827; }
+.live-shape { font-size: 1.6rem; line-height: 1; }
+.live-msg { text-align: center; font-size: 1.3rem; font-weight: 700; margin: 14px 0; }
+.live-msg.live-right { color: #16A34A; }
+.live-msg.live-wrong { color: #E11D48; }
+.live-msg.live-none { color: #6B7280; }
+.live-podium { text-align: center; display: grid; gap: 6px; font-size: 1.1rem; }
+.live-top { font-weight: 700; }
+.live-conn { position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); background: #111827; color: #fff;
+  padding: 8px 16px; border-radius: 999px; font-size: .9rem; }
