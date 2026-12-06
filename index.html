@@ -77,6 +77,38 @@
       </div>
     </div>
 
+    <!-- Screen 1b: Learning journal (before the quiz, so the questions don't prompt their memory) -->
+    <div class="screen" id="screenJournal">
+      <div class="card">
+        <h2 class="mb-16" id="journalTitle">My learning journal</h2>
+        <p class="text-muted mb-16" id="journalIntro"></p>
+        <div class="form-group">
+          <label for="jGoal" id="jGoalLabel">My business goal for this year</label>
+          <textarea id="jGoal" maxlength="500" dir="auto"></textarea>
+          <div class="field-hint" id="jGoalHint"></div>
+        </div>
+        <div class="form-group">
+          <label for="jSkill1" id="jSkillsLabel">Skills I learned in this workshop</label>
+          <div class="field-hint mb-8" id="jSkillsHint"></div>
+          <input type="text" id="jSkill1" maxlength="200" dir="auto" class="journal-skill" />
+          <input type="text" id="jSkill2" maxlength="200" dir="auto" class="journal-skill" />
+          <input type="text" id="jSkill3" maxlength="200" dir="auto" class="journal-skill" />
+        </div>
+        <div class="form-group">
+          <label id="jActivitiesLabel">My learning activities</label>
+          <div class="field-hint mb-8" id="jActivitiesHint"></div>
+          <label for="jQuarter" class="journal-sub" id="jQuarterLabel">Next quarter</label>
+          <textarea id="jQuarter" maxlength="500" dir="auto"></textarea>
+          <label for="jMonth" class="journal-sub" id="jMonthLabel">Next month</label>
+          <textarea id="jMonth" maxlength="500" dir="auto"></textarea>
+          <label for="jWeek" class="journal-sub" id="jWeekLabel">Next week</label>
+          <textarea id="jWeek" maxlength="500" dir="auto"></textarea>
+        </div>
+        <button class="btn btn-primary" id="journalNextBtn" onclick="handleJournalNext()">Continue to the quiz</button>
+        <div class="error-msg" id="journalError"></div>
+      </div>
+    </div>
+
     <!-- Screen 2: MCQ (content rendered by JS) -->
     <div class="screen" id="screenMCQ">
       <div class="progress-wrap">

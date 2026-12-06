@@ -153,6 +153,10 @@ function renderTable(rows) {
     tr.appendChild(mobileTd);
     tr.appendChild(sessionTd);
     tr.appendChild(scoreTd);
+    const recall = recallScore(r);
+    const recallTd = document.createElement('td');
+    recallTd.textContent = recallLabel(r);
+    tr.appendChild(recallTd);
     tr.appendChild(autoTd);
     tr.appendChild(trainerTd);
     tr.appendChild(dateTd);
@@ -166,7 +170,8 @@ function exportCSV() {
   const headers = ['Name', 'Company', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date',
     'Role', 'Experience', 'Region', 'Useful (1-5)', 'Confident to apply (1-5)', 'Will apply first',
     'Mastered', 'Right but unsure', 'Knows the gap', 'Misconceptions',
-    'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
+    'Open Q1', 'Open Q2', 'Open Q3', 'Notes',
+    'Goal', 'Skill 1', 'Skill 2', 'Skill 3', 'Tag 1', 'Tag 2', 'Tag 3', 'Recall', 'Next quarter', 'Next month', 'Next week'];
   const rows = filtered.map(r => [
     r.name,
     r.company,
@@ -189,9 +194,18 @@ function exportCSV() {
     r.open_q1,
     r.open_q2,
     r.open_q3,
-    r.trainer_notes
+    r.trainer_notes,
+    ...journalCsv(r)
   ]);
   downloadCSV('assessment-results', headers, rows);
+}
+
+function journalCsv(r) {
+  const j = r.journal || {}, skills = journalSkills(r), tags = r.journal_tags || {};
+  const tagText = i => !skills[i] ? '' : tags[i] === 'none' ? 'Not a workshop skill' : (tags[i] || '');
+  const recall = recallScore(r);
+  return [j.goal || '', skills[0] || '', skills[1] || '', skills[2] || '', tagText(0), tagText(1), tagText(2),
+    recall === null ? '' : recall, j.quarter || '', j.month || '', j.week || ''];
 }
 
 // Quote every cell; a leading ' stops Excel from running text that starts like a formula
@@ -237,6 +251,8 @@ function openPanel(row) {
   const panelScore = document.getElementById('panelScore');
   panelScore.textContent = row.score + '/' + rowTotal(row) + ' — ' + row.score_pct + '%';
   panelScore.style.color = scoreColor;
+
+  renderJournalPanel(row);
 
   // MCQ answers
   const answersEl = document.getElementById('panelAnswers');
@@ -334,6 +350,55 @@ function openPanel(row) {
 
   document.getElementById('panelOverlay').classList.add('open');
   document.getElementById('detailPanel').classList.add('open');
+}
+
+// ── Learning journal: show it and let the trainer match each skill to a workshop topic ──
+function renderJournalPanel(row) {
+  const box = document.getElementById('panelJournal');
+  const j = row.journal || {};
+  const skills = journalSkills(row);
+  if (!skills.length && !j.goal) { box.replaceChildren(el('p', { class: 'text-muted', text: 'No journal.' })); return; }
+
+  const tags = row.journal_tags || {};
+  const topics = rowTopics(row);
+  const text = (label, value) => el('div', { class: 'journal-item' },
+    el('div', { class: 'journal-label', text: label }), el('div', { dir: 'auto', class: 'journal-text', text: value || '—' }));
+
+  const skillRows = skills.map((s, i) => {
+    const current = tags[i] || '';
+    const options = ['', ...topics];
+    if (current && current !== 'none' && !topics.includes(current)) options.push(current); // re-tagged topic: keep it visible
+    const sel = el('select', { class: 'journal-tag', 'aria-label': 'Workshop topic for skill ' + (i + 1) },
+      ...options.map(v => el('option', { value: v, text: v || '— match to topic —' })),
+      el('option', { value: 'none', text: 'Not a workshop skill' }));
+    sel.value = current;
+    sel.addEventListener('change', () => saveJournalTag(row, i, sel.value));
+    return el('div', { class: 'journal-skill-row' }, el('div', { dir: 'auto', class: 'journal-text', text: (i + 1) + '. ' + s }), sel);
+  });
+
+  const score = recallScore(row);
+  box.replaceChildren(
+    text('Business goal (year)', j.goal),
+    el('div', { class: 'journal-item' }, el('div', { class: 'journal-label', text: 'Skills learned (from memory)' }), ...skillRows),
+    el('div', { class: 'journal-recall', text: skills.length
+      ? (score === null ? 'Recall: match every skill to score it' : 'Recall: ' + recallLabel(row) + ' of the workshop named from memory')
+      : '' }),
+    text('Next quarter', j.quarter), text('Next month', j.month), text('Next week', j.week));
+}
+
+async function saveJournalTag(row, index, value) {
+  try {
+    await queueTagSave(row, index, value, async (id, tags) => {
+      const { error } = await db.from('submissions').update({ journal_tags: tags }).eq('id', id);
+      if (error) throw error;
+    });
+  } catch (e) {
+    console.error('Journal tag save failed:', e.message);
+  }
+  // row is the same object as in allSubmissions; redraw the panel only if it still shows this person
+  if (activeRow === row) renderJournalPanel(row);
+  applyFilters();
+  renderInsights();
 }
 
 function closePanel() {

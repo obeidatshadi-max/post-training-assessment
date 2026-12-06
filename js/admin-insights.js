@@ -184,6 +184,20 @@ function renderInsights() {
       groupTable('Experience', 'years', k => YEARS_EN[k] || k),
       groupTable('Region', 'region', regionName)));
 
+  // ── Skills recalled in the learning journal (trainer's matches) ──
+  const recalled = skillRecallCounts(rows);
+  const untagged = untaggedCount(rows);
+  const tagged = taggedJournalCount(rows);
+  const recallCard = el('div', { class: 'ins-card' },
+    el('h3', { text: 'Skills recalled in the journal' }),
+    el('p', { class: 'ins-note', text: 'Of the ' + tagged + ' people whose journal is matched: how many named each workshop topic from memory, before the quiz.' +
+      (untagged ? ' Journals not yet matched: ' + untagged + ' (open a person in Results to match).' : '') }),
+    recalled.length ? el('div', {}, ...recalled.map(([k, n]) => el('div', { class: 'bar-row' },
+      el('div', { class: 'bar-label', text: k }),
+      el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', style: 'width:' + pct(n, tagged) + '%' })),
+      el('div', { class: 'bar-value', text: n + ' (' + pct(n, tagged) + '%)' }))))
+      : el('div', { class: 'empty-note', text: 'No matched journals yet.' }));
+
   box.replaceChildren(kpis, map, el('div', { class: 'ins-two' }, topics, followCard), questions,
-    el('div', { class: 'ins-two' }, commitCard, groups));
+    el('div', { class: 'ins-two' }, commitCard, groups), recallCard);
 }
