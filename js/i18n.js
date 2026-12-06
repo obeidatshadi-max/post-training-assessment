@@ -5,7 +5,7 @@ const I18N = {
     headerSubtitle: 'After the training',
     langToggle: 'عر',
     regTitle: 'Welcome',
-    regSubtitle: 'Fill in your details to start. It takes about 15 minutes. Your answers are kept on this phone until you send them.',
+    regSubtitle: 'Fill in your details to start. It takes about 15 minutes. If the page closes, your answers (not your name or contact) are kept on this phone for a few hours.',
     namePlaceholder: 'Full name',
     mobilePlaceholder: 'Mobile number (07XXXXXXXXX)',
     emailPlaceholder: 'Email address',

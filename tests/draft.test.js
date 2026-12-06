@@ -8,14 +8,14 @@ const state = { fields: { nameInput: 'Sara', jGoal: 'grow', evil: 'x' }, answers
 
 test('round trip keeps fields and answers of this quiz only', () => {
   const d = readDraft(buildDraft(state, 1000), 2000, ['q1', 'q2']);
-  assert.deepEqual(d.fields, { nameInput: 'Sara', jGoal: 'grow' });
+  assert.deepEqual(d.fields, { jGoal: 'grow' });   // name/contact never kept (shared phones)
   assert.deepEqual(d.answers, { q1: 'a' });
   assert.deepEqual(d.confidence, { q1: 'sure' });
   assert.deepEqual(d.ratings, { relevance: 4 });
 });
 
-test('older than 12 hours, broken or missing → null', () => {
-  assert.equal(readDraft(buildDraft(state, 0), 12 * 3600 * 1000 + 1, ['q1']), null);
+test('older than 6 hours, broken or missing → null', () => {
+  assert.equal(readDraft(buildDraft(state, 0), 6 * 3600 * 1000 + 1, ['q1']), null);
   assert.equal(readDraft('{not json', 0, []), null);
   assert.equal(readDraft(null, 0, []), null);
 });
