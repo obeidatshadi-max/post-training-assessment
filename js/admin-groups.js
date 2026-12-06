@@ -49,6 +49,13 @@ function pickGroup(key) {
   applyFilters();
 }
 
+// Average recall of the people whose journal skills are all matched; null when none are
+function recallOf(rows) {
+  const scores = rows.map(recallScore).filter(s => s !== null);
+  return { recallN: scores.length,
+    recallAvg: scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length * 10) / 10 : null };
+}
+
 // Build one summary row per group from the rows that pass the other filters.
 function buildGroups(rows, mode) {
   const m = new Map();
@@ -71,6 +78,7 @@ function buildGroups(rows, mode) {
       n,
       avg: Math.round(g.rows.reduce((s, r) => s + r.score_pct, 0) / n),
       pass: g.rows.filter(r => r.score_pct >= 70).length,
+      ...recallOf(g.rows),
       sessions: [...new Set(g.rows.map(r => sessionName(r.session_id)))].join(', ')
     };
   });
@@ -94,7 +102,7 @@ function renderGroupSummary(rows) {
   const head = [];
   if (showDay) head.push('Workshop day');
   if (showCompany) head.push('Company');
-  head.push('Participants', 'Average score', 'Scored ≥70%', 'Sessions');
+  head.push('Participants', 'Average score', 'Scored ≥70%', 'Avg recall', 'Sessions');
 
   const tbody = el('tbody', {}, ...groups.map(g => {
     const cells = [];
@@ -109,6 +117,7 @@ function renderGroupSummary(rows) {
       el('td', { text: String(g.n) }),
       el('td', {}, el('span', { class: 'badge ' + cls, text: g.avg + '%' })),
       el('td', { text: g.pass + ' (' + Math.round(g.pass * 100 / g.n) + '%)' }),
+      el('td', { text: g.recallAvg === null ? '—' : g.recallAvg + ' (' + g.recallN + ' scored)' }),
       el('td', { class: 'text-muted', text: g.sessions }));
     const tr = el('tr', { class: g.key === groupPick ? 'group-picked' : '' }, ...cells);
     tr.addEventListener('click', () => pickGroup(g.key));
@@ -120,7 +129,7 @@ function renderGroupSummary(rows) {
   const pickedText = picked ? [showDay ? dayLabel(picked.day) : '', showCompany ? picked.company : ''].filter(Boolean).join(' · ') : '';
   const exportBtn = el('button', { class: 'btn btn-outline btn-sm', text: 'Export summary CSV' });
   exportBtn.addEventListener('click', () => downloadCSV('assessment-summary', head,
-    groups.map(g => [...(showDay ? [g.day] : []), ...(showCompany ? [g.company] : []), g.n, g.avg + '%', g.pass, g.sessions])));
+    groups.map(g => [...(showDay ? [g.day] : []), ...(showCompany ? [g.company] : []), g.n, g.avg + '%', g.pass, g.recallAvg === null ? '' : g.recallAvg, g.sessions])));
 
   box.replaceChildren(el('div', { class: 'ins-card group-summary' },
     el('div', { class: 'group-summary-head' },

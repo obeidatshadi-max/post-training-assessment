@@ -1,5 +1,5 @@
 // Runs the SQL migrations on an in-memory Postgres (PGlite) and checks the learning journal.
-// Run: node --test tests/   (PGLITE = path to @electric-sql/pglite/dist/index.js, see tests/README.md)
+// Run: node --test "tests/*.test.*"   (PGLITE = path to @electric-sql/pglite/dist/index.js, see tests/README.md)
 import { test, before } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

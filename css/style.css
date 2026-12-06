@@ -1198,7 +1198,7 @@ tr:hover td {
 .group-table tbody tr { cursor: pointer; }
 .group-table tbody tr:hover td { background: var(--bg, #F8FAFC); }
 .group-table tbody tr.group-picked td { background: #E0F2FE; font-weight: 600; }
-.group-table td:nth-last-child(-n+4) { white-space: nowrap; }
+.group-table td:nth-last-child(-n+5) { white-space: nowrap; }
 
 /* Learning journal */
 .journal-skill { margin-bottom: 8px; }

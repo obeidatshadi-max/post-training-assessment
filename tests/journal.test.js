@@ -1,4 +1,4 @@
-// Recall scoring for the learning journal (js/journal.js). Run: node --test tests/
+// Recall scoring for the learning journal (js/journal.js). Run: node --test "tests/*.test.*"
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { journalSkills, rowTopics, recallScore, skillRecallCounts, untaggedCount } = require('../js/journal.js');

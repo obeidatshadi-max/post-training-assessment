@@ -153,6 +153,10 @@ function renderTable(rows) {
     tr.appendChild(mobileTd);
     tr.appendChild(sessionTd);
     tr.appendChild(scoreTd);
+    const recall = recallScore(r);
+    const recallTd = document.createElement('td');
+    recallTd.textContent = recall === null ? '—' : recall + '/' + journalSkills(r).length;
+    tr.appendChild(recallTd);
     tr.appendChild(autoTd);
     tr.appendChild(trainerTd);
     tr.appendChild(dateTd);
@@ -166,7 +170,8 @@ function exportCSV() {
   const headers = ['Name', 'Company', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date',
     'Role', 'Experience', 'Region', 'Useful (1-5)', 'Confident to apply (1-5)', 'Will apply first',
     'Mastered', 'Right but unsure', 'Knows the gap', 'Misconceptions',
-    'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
+    'Open Q1', 'Open Q2', 'Open Q3', 'Notes',
+    'Goal', 'Skill 1', 'Skill 2', 'Skill 3', 'Tag 1', 'Tag 2', 'Tag 3', 'Recall', 'Next quarter', 'Next month', 'Next week'];
   const rows = filtered.map(r => [
     r.name,
     r.company,
@@ -189,9 +194,18 @@ function exportCSV() {
     r.open_q1,
     r.open_q2,
     r.open_q3,
-    r.trainer_notes
+    r.trainer_notes,
+    ...journalCsv(r)
   ]);
   downloadCSV('assessment-results', headers, rows);
+}
+
+function journalCsv(r) {
+  const j = r.journal || {}, skills = journalSkills(r), tags = r.journal_tags || {};
+  const tagText = i => !skills[i] ? '' : tags[i] === 'none' ? 'Not a workshop skill' : (tags[i] || '');
+  const recall = recallScore(r);
+  return [j.goal || '', skills[0] || '', skills[1] || '', skills[2] || '', tagText(0), tagText(1), tagText(2),
+    recall === null ? '' : recall, j.quarter || '', j.month || '', j.week || ''];
 }
 
 // Quote every cell; a leading ' stops Excel from running text that starts like a formula
