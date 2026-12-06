@@ -1105,3 +1105,33 @@ tr:hover td {
 .pick-toolbar select { flex: 1; }
 .pick-toolbar .btn { width: auto; }
 .filter-bar .btn { width: auto; }
+
+/* -----------------------------------------
+   Top 3 presentation card (admin > Sessions)
+   ----------------------------------------- */
+.top3-overlay {
+  position: fixed; inset: 0; z-index: 300;
+  background: radial-gradient(ellipse at top, #312E81 0%, #1E1B4B 55%, #0F0D2E 100%);
+  color: #fff; display: flex; flex-direction: column; overflow: auto;
+}
+.top3-bar { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 18px; }
+.top3-bar .btn { width: auto; background: rgba(255,255,255,0.08); color: #fff; border-color: rgba(255,255,255,0.25); }
+.top3-card { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  padding: 8px 24px 40px; text-align: center; }
+.top3-kicker { font-size: clamp(1rem, 2vw, 1.4rem); letter-spacing: .12em; text-transform: uppercase; color: #FCD34D; font-weight: 700; }
+.top3-title { font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 800; margin: 8px 0 clamp(16px, 4vh, 56px); max-width: 1100px; line-height: 1.2; }
+.podium { display: flex; align-items: flex-end; justify-content: center; gap: clamp(10px, 2.5vw, 32px); width: 100%; max-width: 1100px; }
+.podium-place { flex: 1; max-width: 320px; display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.podium-medal { font-size: clamp(2.2rem, min(6vw, 8vh), 4.6rem); line-height: 1; }
+.podium-name { font-size: clamp(1.1rem, 2.6vw, 2rem); font-weight: 800; margin-top: 10px;
+  overflow-wrap: anywhere; line-height: 1.25; }
+.podium-score { font-size: clamp(1.6rem, 4vw, 3rem); font-weight: 800; color: #FCD34D; margin-top: 6px; }
+.podium-detail { font-size: clamp(.9rem, 1.6vw, 1.15rem); opacity: .8; margin-bottom: 12px; }
+.podium-block { width: 100%; border-radius: 14px 14px 0 0; display: flex; align-items: center; justify-content: center;
+  overflow: hidden; line-height: 1; font-size: clamp(1.6rem, min(5vw, 5.5vh), 3.6rem); font-weight: 800; color: rgba(255,255,255,.9); }
+.podium-1 .podium-block { height: clamp(90px, 20vh, 260px); background: linear-gradient(#F59E0B, #B45309); }
+.podium-2 .podium-block { height: clamp(65px, 14vh, 190px); background: linear-gradient(#94A3B8, #475569); }
+.podium-3 .podium-block { height: clamp(45px, 9vh, 140px); background: linear-gradient(#D97706, #7C2D12); }
+.podium-1 .podium-name { font-size: clamp(1.3rem, 3.2vw, 2.5rem); }
+.podium-empty { font-size: clamp(1.1rem, 2.4vw, 1.6rem); opacity: .85; padding: 40px 0; }
+.top3-foot { margin-top: clamp(20px, 4vh, 40px); font-size: clamp(1rem, 2vw, 1.4rem); opacity: .85; }

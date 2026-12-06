@@ -269,8 +269,63 @@ function renderSessions() {
         copyBtn,
         el('a', { class: 'btn btn-outline btn-sm', target: '_blank', rel: 'noopener',
           href: 'qr.html?' + (s.is_default ? '' : 's=' + encodeURIComponent(s.slug) + '&') + 'name=' + encodeURIComponent(s.name), text: 'QR' }),
+        el('button', { class: 'btn btn-outline btn-sm', text: '🏆 Top 3', onclick: () => openTop3(s) }),
         el('button', { class: 'btn btn-outline btn-sm', text: 'Edit', onclick: () => openSessionEditor(s) })));
   }));
+}
+
+// ── Top 3 card (shown on the projector at the workshop) ──
+// Ranking: highest %, then more correct answers, then whoever submitted first.
+function topThree(sessionId) {
+  return (typeof allSubmissions !== 'undefined' ? allSubmissions : [])
+    .filter(r => r.session_id === sessionId)
+    .slice()
+    .sort((a, b) => (b.score_pct - a.score_pct) || (b.score - a.score) ||
+      (new Date(a.created_at) - new Date(b.created_at)))
+    .slice(0, 3);
+}
+
+function openTop3(s) {
+  closeTop3();
+  const top = topThree(s.id);
+  const medals = ['🥇', '🥈', '🥉'];
+  const place = (r, i) => el('div', { class: 'podium-place podium-' + (i + 1) },
+    el('div', { class: 'podium-medal', text: medals[i] }),
+    el('div', { class: 'podium-name', dir: 'auto', text: r.name }),
+    el('div', { class: 'podium-score', text: r.score_pct + '%' }),
+    el('div', { class: 'podium-detail', text: r.score + ' / ' + rowTotal(r) }),
+    el('div', { class: 'podium-block', text: String(i + 1) }));
+  // Visual order on the stage: 2nd, 1st, 3rd
+  const stage = top.length
+    ? el('div', { class: 'podium' }, ...[1, 0, 2].filter(i => top[i]).map(i => place(top[i], i)))
+    : el('div', { class: 'podium-empty', text: 'No submissions yet for this session · لا توجد مشاركات بعد' });
+
+  const fsBtn = el('button', { class: 'btn btn-outline btn-sm', text: 'Full screen' });
+  fsBtn.addEventListener('click', () => {
+    const box = document.getElementById('top3Overlay');
+    if (document.fullscreenElement) document.exitFullscreen();
+    else if (box && box.requestFullscreen) box.requestFullscreen();
+  });
+
+  const overlay = el('div', { class: 'top3-overlay', id: 'top3Overlay' },
+    el('div', { class: 'top3-bar' }, fsBtn,
+      el('button', { class: 'btn btn-outline btn-sm', text: 'Close ✕', onclick: closeTop3 })),
+    el('div', { class: 'top3-card' },
+      el('div', { class: 'top3-kicker', text: 'Top 3 · الأوائل الثلاثة' }),
+      el('h2', { class: 'top3-title', dir: 'auto', text: s.name }),
+      stage,
+      el('div', { class: 'top3-foot', text: 'Congratulations · تهانينا' })));
+  document.body.append(overlay);
+  document.addEventListener('keydown', top3Keys);
+}
+
+function top3Keys(e) { if (e.key === 'Escape' && !document.fullscreenElement) closeTop3(); }
+
+function closeTop3() {
+  document.removeEventListener('keydown', top3Keys);
+  if (document.fullscreenElement) document.exitFullscreen();
+  const o = document.getElementById('top3Overlay');
+  if (o) o.remove();
 }
 
 function copyText(text, btn) {
