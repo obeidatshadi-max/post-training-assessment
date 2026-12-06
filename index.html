@@ -23,12 +23,16 @@
   <header class="app-header">
     <div class="header-text">
       <h1 id="headerTitle">Sales &amp; Communication Skills</h1>
-      <p id="headerSubtitle">Post-Training Assessment</p>
+      <p id="headerSubtitle">After the training</p>
     </div>
-    <button class="lang-btn" id="langBtn" onclick="toggleLang()">عر</button>
+    <div class="header-actions">
+      <button class="lang-btn" id="homeBtn" onclick="goHome()">Home</button>
+      <button class="lang-btn" id="langBtn" onclick="toggleLang()">عر</button>
+    </div>
   </header>
 
   <div class="container">
+    <div class="step-line" id="stepLine" hidden></div>
 
     <!-- Screen 1: Registration -->
     <div class="screen active" id="screenReg">
@@ -104,7 +108,10 @@
           <label for="jWeek" class="journal-sub" id="jWeekLabel">Next week</label>
           <textarea id="jWeek" maxlength="500" dir="auto"></textarea>
         </div>
-        <button class="btn btn-primary" id="journalNextBtn" onclick="handleJournalNext()">Continue to the quiz</button>
+        <div class="nav-buttons">
+          <button class="btn btn-outline" id="journalBackBtn" onclick="showScreen('screenReg')">Back</button>
+          <button class="btn btn-primary" id="journalNextBtn" onclick="handleJournalNext()">Next: the quiz</button>
+        </div>
         <div class="error-msg" id="journalError"></div>
       </div>
     </div>
@@ -159,7 +166,10 @@
           <label id="openQ3Label" for="openQ3"></label>
           <textarea id="openQ3" placeholder=""></textarea>
         </div>
-        <button class="btn btn-primary" id="submitBtn" onclick="handleSubmit()">Submit Assessment</button>
+        <div class="nav-buttons">
+          <button class="btn btn-outline" id="openBackBtn" onclick="showScreen('screenMCQ')">Back</button>
+          <button class="btn btn-primary" id="submitBtn" onclick="handleSubmit()">Send my answers</button>
+        </div>
         <div class="error-msg" id="submitError"></div>
       </div>
     </div>

@@ -61,6 +61,10 @@ function applyLang() {
   renderRatings();
   document.getElementById('submitBtn').textContent = t('submitBtn', lang);
   document.getElementById('prevBtn').textContent = t('prevBtn', lang);
+  document.getElementById('homeBtn').textContent = t('homeBtn', lang);
+  document.getElementById('journalBackBtn').textContent = t('prevBtn', lang);
+  document.getElementById('openBackBtn').textContent = t('prevBtn', lang);
+  renderStepLine();
   document.getElementById('nextBtn').textContent = t('nextBtn', lang);
   document.getElementById('resultsTitle').textContent = t('resultsTitle', lang);
   document.getElementById('thankYouTitle').textContent = t('thankYouTitle', lang);
@@ -145,10 +149,29 @@ function renderOpenQuestions() {
 }
 
 // ── Screens ───────────────────────────────────────
+// Which step each screen is (shown as "Step 2 of 4: Your learning journal")
+const STEPS = { screenReg: 1, screenJournal: 2, screenMCQ: 3, screenOpen: 4 };
+
 function showScreen(id) {
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
+  renderStepLine();
   window.scrollTo(0, 0);
+}
+
+function renderStepLine() {
+  const active = document.querySelector('.screen.active');
+  const n = active && STEPS[active.id];
+  const line = document.getElementById('stepLine');
+  line.hidden = !n;
+  if (n) line.textContent = t('stepOf', lang, { n, total: 4 }) + ' ' + t('step' + n, lang);
+}
+
+// Home = the start page. After sending answers it starts a fresh form (e.g. the next person on a shared phone).
+function goHome() {
+  if (document.getElementById('screenResults').classList.contains('active')) return location.reload();
+  if (document.getElementById('screenClosed').classList.contains('active')) return;
+  showScreen('screenReg');
 }
 
 // ── Validation ────────────────────────────────────
@@ -348,7 +371,7 @@ function renderQuestion(index) {
   renderConfidence(q);
 
   // Hide prev on first question
-  document.getElementById('prevBtn').style.display = index === 0 ? 'none' : '';
+  document.getElementById('prevBtn').style.display = '';   // on question 1, Back returns to the journal
   // Last question next button still says "Next" — navigates to open questions
   document.getElementById('nextBtn').textContent = t('nextBtn', lang);
 }
@@ -367,6 +390,7 @@ function flash(el) {
 }
 
 function prevQuestion() {
+  if (currentQ === 0) return showScreen('screenJournal');
   if (currentQ > 0) {
     currentQ--;
     renderQuestion(currentQ);

@@ -58,7 +58,7 @@ function topics() {
 function fillTopicFilter() {
   const sel = document.getElementById('qTopicFilter');
   const keep = sel.value;
-  sel.replaceChildren(el('option', { value: 'all', text: 'All Topics' }),
+  sel.replaceChildren(el('option', { value: 'all', text: 'All topics' }),
     ...topics().map(t => el('option', { value: t, text: t })));
   sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'all';
 }
@@ -66,7 +66,7 @@ function fillTopicFilter() {
 function fillSessionFilter() {
   const sel = document.getElementById('filterSession');
   const keep = sel.value;
-  sel.replaceChildren(el('option', { value: 'all', text: 'All Sessions' }),
+  sel.replaceChildren(el('option', { value: 'all', text: 'All quizzes' }),
     ...SESSIONS.map(s => el('option', { value: s.id, text: s.name })));
   sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'all';
 }
@@ -242,7 +242,7 @@ function liveCount(s) {
 function renderSessions() {
   const list = document.getElementById('sList');
   if (!SESSIONS.length) {
-    list.replaceChildren(el('div', { class: 'empty-note', text: 'No sessions yet.' }));
+    list.replaceChildren(el('div', { class: 'empty-note', text: 'No quizzes yet.' }));
     return;
   }
   list.replaceChildren(...SESSIONS.map(s => {
@@ -367,7 +367,7 @@ function openSessionEditor(s) {
   nameIn.addEventListener('input', () => { if (!slugTouched) slugIn.value = slugify(nameIn.value); });
 
   const selectedBox = el('div', { class: 'pick-list' });
-  const topicSel = el('select', {}, el('option', { value: 'all', text: 'All Topics' }), topics().map(t => el('option', { value: t, text: t })));
+  const topicSel = el('select', {}, el('option', { value: 'all', text: 'All topics' }), topics().map(t => el('option', { value: t, text: t })));
   const availBox = el('div', { class: 'pick-list' });
   const countLabel = el('label');
 
@@ -421,7 +421,7 @@ function openSessionEditor(s) {
       availBox));
   renderPicker();
 
-  openEditor(s ? 'Edit Session' : 'New Session', body, async () => {
+  openEditor(s ? 'Edit quiz' : 'New quiz', body, async () => {
     const record = {
       name: nameIn.value.trim(),
       session_date: dateIn.value || null,

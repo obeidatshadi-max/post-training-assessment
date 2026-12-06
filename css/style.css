@@ -1272,3 +1272,9 @@ tr:hover td {
 .live-name:hover .live-x { opacity: 1; }
 .live-x { opacity: .4; }
 .live-hint { opacity: .6; font-size: .9rem; }
+
+/* Participant: Home button + "Step 2 of 4" line */
+.header-actions { display: flex; gap: 8px; align-items: center; }
+.step-line { text-align: center; font-weight: 700; color: var(--primary); font-size: .95rem; margin: 4px 0 12px; }
+.admin-home { cursor: pointer; }
+.live-leave { margin-top: 24px; }

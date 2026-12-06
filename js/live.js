@@ -32,6 +32,7 @@ function applyLiveLang() {
   $('liveNameLabel').textContent = L('liveNameLabel');
   $('liveJoinBtn').textContent = L('liveJoin');
   $('liveConn').textContent = L('liveConnection');
+  $('liveLeaveBtn').textContent = L('liveLeave');
 }
 
 function show(id) {

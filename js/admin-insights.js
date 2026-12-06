@@ -43,7 +43,7 @@ function renderInsights() {
   const sessionId = document.getElementById('insSession').value;
   const rows = (typeof allSubmissions !== 'undefined' ? allSubmissions : []).filter(r => r.session_id === sessionId);
   if (!rows.length) {
-    box.replaceChildren(el('div', { class: 'empty-note', text: 'No submissions for this session yet.' }));
+    box.replaceChildren(el('div', { class: 'empty-note', text: 'Nobody has answered this quiz yet.' }));
     return;
   }
 
@@ -113,7 +113,7 @@ function renderInsights() {
   // ── Topic mastery ──
   const topicRows = [...topicStats.entries()].sort((a, b) => pct(a[1].right, a[1].n) - pct(b[1].right, b[1].n));
   const topics = el('div', { class: 'ins-card' },
-    el('h3', { text: 'Topic mastery (weakest first)' }),
+    el('h3', { text: 'How well each topic was understood (weakest first)' }),
     ...topicRows.map(([name, s]) => el('div', { class: 'bar-row' },
       el('div', { class: 'bar-label', text: name }),
       el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', style: 'width:' + pct(s.right, s.n) + '%' })),
@@ -136,7 +136,7 @@ function renderInsights() {
         el('td', {}, misPct == null ? '—' : el('span', { class: 'mis-pill' + (misPct >= 25 ? ' high' : ''), text: misPct + '%' })));
     })));
   const questions = el('div', { class: 'ins-card' },
-    el('h3', { text: 'Question analysis (hardest first)' }),
+    el('h3', { text: 'Each question (hardest first)' }),
     el('p', { class: 'ins-note', text: 'The most chosen wrong answer shows the exact misunderstanding to revisit. "Sure but wrong" 25% or more is highlighted.' }),
     el('div', { class: 'table-wrap' }, table));
 

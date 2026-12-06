@@ -14,7 +14,7 @@
   <!-- Login -->
   <div id="loginWrap" class="login-wrap">
     <div class="login-card">
-      <h2>Admin Login</h2>
+      <h2>Trainer login</h2>
       <p class="text-muted mt-8 mb-16">Post-Training Feedback</p>
       <div class="form-group">
         <label>Email</label>
@@ -35,15 +35,15 @@
   <!-- Dashboard -->
   <div id="dashboard" style="display:none">
     <header class="admin-header">
-      <h1>Post-Training Feedback — Dashboard</h1>
+      <h1 class="admin-home" onclick="showTab('tabResults')" title="Back to Results">Post-Training Feedback — Trainer</h1>
       <button class="logout-btn" onclick="handleLogout()">Logout</button>
     </header>
 
     <nav class="admin-tabs" role="tablist">
       <button class="admin-tab active" data-tab="tabResults" onclick="showTab('tabResults')">Results</button>
       <button class="admin-tab" data-tab="tabInsights" onclick="showTab('tabInsights'); renderInsights()">Insights</button>
-      <button class="admin-tab" data-tab="tabQuestions" onclick="showTab('tabQuestions')">Questions</button>
-      <button class="admin-tab" data-tab="tabSessions" onclick="showTab('tabSessions')">Sessions</button>
+      <button class="admin-tab" data-tab="tabQuestions" onclick="showTab('tabQuestions')">Question bank</button>
+      <button class="admin-tab" data-tab="tabSessions" onclick="showTab('tabSessions')">Quizzes &amp; live game</button>
     </nav>
 
     <div class="admin-container">
@@ -53,19 +53,19 @@
       <div class="stats-grid">
         <div class="stat-card">
           <div class="stat-num" id="statTotal">—</div>
-          <div class="stat-label">Total Submissions</div>
+          <div class="stat-label">People who answered</div>
         </div>
         <div class="stat-card">
           <div class="stat-num" id="statAvg">—</div>
-          <div class="stat-label">Avg Score</div>
+          <div class="stat-label">Average score</div>
         </div>
         <div class="stat-card">
           <div class="stat-num" id="statAutoFlag">—</div>
-          <div class="stat-label">Auto-Flagged</div>
+          <div class="stat-label" title="Scored 70% or more">Scored 70%+</div>
         </div>
         <div class="stat-card">
           <div class="stat-num" id="statTrainerFlag">—</div>
-          <div class="stat-label">Trainer-Flagged</div>
+          <div class="stat-label" title="People you marked in the side panel">Marked by you</div>
         </div>
       </div>
 
@@ -76,24 +76,24 @@
         <label style="font-size:.85rem;font-weight:600">To</label>
         <input type="date" id="filterTo" onchange="applyFilters()" />
         <select id="filterSession" onchange="applyFilters()">
-          <option value="all">All Sessions</option>
+          <option value="all">All quizzes</option>
         </select>
         <select id="filterScore" onchange="applyFilters()">
           <option value="all">All Scores</option>
-          <option value="pass">≥70% (Pass)</option>
-          <option value="fail">&lt;70% (Below)</option>
+          <option value="pass">70% or more</option>
+          <option value="fail">Below 70%</option>
         </select>
         <select id="filterFlag" onchange="applyFilters()">
-          <option value="all">All Flags</option>
-          <option value="auto">Auto-Flagged</option>
-          <option value="trainer">Trainer-Flagged</option>
-          <option value="either">Either Flag</option>
+          <option value="all">All people</option>
+          <option value="auto">Scored 70%+</option>
+          <option value="trainer">Marked by you</option>
+          <option value="either">Scored 70%+ or marked</option>
         </select>
         <select id="groupBy" onchange="onGroupByChange()">
           <option value="none">No grouping</option>
           <option value="day">Group by workshop day</option>
           <option value="company">Group by company</option>
-          <option value="daycompany">Group by day + company</option>
+          <option value="daycompany">Group by day and company</option>
         </select>
         <button class="btn btn-outline btn-sm export-btn" onclick="exportCSV()">Export CSV</button>
       </div>
@@ -109,11 +109,11 @@
               <th>Name</th>
               <th>Company</th>
               <th>Contact</th>
-              <th>Session</th>
+              <th>Quiz</th>
               <th>Score</th>
-              <th>Recall</th>
-              <th>Auto ⚑</th>
-              <th>Trainer ⚑</th>
+              <th title="Workshop topics this person named from memory in the journal (you match them in the side panel)">Recall ⓘ</th>
+              <th title="Scored 70% or more">70%+</th>
+              <th title="People you marked in the side panel">Marked</th>
               <th>Date</th>
             </tr>
           </thead>
@@ -128,7 +128,7 @@
      <!-- Insights: understanding per session -->
      <section class="tab-section" id="tabInsights">
       <div class="filter-bar">
-        <label for="insSession" style="font-size:.85rem;font-weight:600">Session</label>
+        <label for="insSession" style="font-size:.85rem;font-weight:600">Quiz</label>
         <select id="insSession" onchange="renderInsights()"></select>
       </div>
       <div id="insBody"></div>
@@ -151,8 +151,8 @@
      <!-- Sessions -->
      <section class="tab-section" id="tabSessions">
       <div class="filter-bar">
-        <p class="text-muted" style="font-size:.85rem">Each session is its own quiz with its own link and QR code.</p>
-        <button class="btn btn-primary btn-sm export-btn" onclick="openSessionEditor(null)">+ New Session</button>
+        <p class="text-muted" style="font-size:.85rem">Each quiz has its own link and QR code for the end of training. Use <b>▶ Live game</b> to play it on the projector during the workshop (no scores are saved).</p>
+        <button class="btn btn-primary btn-sm export-btn" onclick="openSessionEditor(null)">+ New quiz</button>
       </div>
       <div id="sList" class="item-list"></div>
      </section>
@@ -177,11 +177,11 @@
         <div id="panelScore" style="font-size:1.4rem;font-weight:700"></div>
       </div>
       <div class="panel-section">
-        <h3>Learning Journal</h3>
+        <h3>Learning journal</h3>
         <div id="panelJournal"></div>
       </div>
       <div class="panel-section">
-        <h3>MCQ Answers</h3>
+        <h3>Multiple-choice answers</h3>
         <div id="panelAnswers"></div>
       </div>
       <div class="panel-section">
@@ -189,17 +189,17 @@
         <div id="panelFeedback"></div>
       </div>
       <div class="panel-section">
-        <h3>Open Questions</h3>
+        <h3>Written answers</h3>
         <div id="panelOpen"></div>
       </div>
       <div class="panel-section">
-        <h3>Trainer Actions</h3>
+        <h3>Your notes</h3>
         <div class="flag-toggle">
           <label class="toggle-switch">
             <input type="checkbox" id="panelTrainerFlag" onchange="saveTrainerFlag()" />
             <span class="toggle-slider"></span>
           </label>
-          <span>Trainer Flag</span>
+          <span>Mark this person</span>
         </div>
         <textarea class="notes-textarea" id="panelNotes" placeholder="Add notes about this candidate..."></textarea>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
