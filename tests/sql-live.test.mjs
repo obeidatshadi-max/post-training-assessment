@@ -18,6 +18,8 @@ let check, sessionId;
 before(async () => {
   await db.exec(`
     create role anon; create role authenticated;
+    -- Supabase grants EXECUTE on new public functions straight to anon/authenticated
+    alter default privileges in schema public grant execute on functions to anon, authenticated;
     create schema auth;
     create function auth.uid() returns uuid language sql as $$ select nullif(current_setting('test.uid', true), '')::uuid $$;
     create table public.submissions (
@@ -206,4 +208,27 @@ test('ended gives top3; state after rejoin returns my_choice', async () => {
 test('unknown player in a running game → kicked', async () => {
   const g = await create(1);
   assert.equal((await call('pta_live_state', [g.code, '00000000-0000-0000-0000-000000000000', '00000000-0000-0000-0000-000000000000'])).state, 'kicked');
+});
+
+test('helper functions are not callable by anon or authenticated', async () => {
+  for (const role of ['anon', 'authenticated']) {
+    for (const fn of ['pta_live_board(uuid)', 'pta_live_require_admin()']) {
+      const r = (await db.query(`select has_function_privilege($1, 'public.' || $2, 'execute') ok`, [role, fn])).rows[0].ok;
+      assert.equal(r, false, role + ' can run ' + fn);
+    }
+  }
+  const anonCreate = (await db.query(`select has_function_privilege('anon', 'public.pta_live_create(uuid,int,int)', 'execute') ok`)).rows[0].ok;
+  assert.equal(anonCreate, false);
+});
+
+test('host can remove a player; their phone is kicked; anon cannot remove', async () => {
+  const g = await create(2);
+  const bad = await join(g.code, 'Rude name'), ok = await join(g.code, 'Sara');
+  const h = await hs(g);
+  assert.deepEqual(h.players.map(p => p.name), ['Rude name', 'Sara']);
+  await assert.rejects(call('pta_live_kick', [g.game_id, bad.player_id]));
+  await host('pta_live_kick', [g.game_id, bad.player_id]);
+  assert.equal((await state(g.code, bad)).state, 'kicked');
+  assert.equal((await state(g.code, ok)).state, 'lobby');
+  assert.equal((await hs(g)).player_count, 1);
 });

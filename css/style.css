@@ -1268,3 +1268,7 @@ tr:hover td {
 .live-board-title { color: #FCD34D; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; }
 .live-board-row { display: grid; grid-template-columns: 2.5ch 1fr auto; gap: 10px; text-align: start;
   background: rgba(255,255,255,.08); padding: 8px 14px; border-radius: 10px; font-size: clamp(1rem, 2vw, 1.3rem); }
+.live-name { border: 0; color: #fff; font: inherit; cursor: pointer; }
+.live-name:hover .live-x { opacity: 1; }
+.live-x { opacity: .4; }
+.live-hint { opacity: .6; font-size: .9rem; }

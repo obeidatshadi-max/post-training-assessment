@@ -163,7 +163,8 @@ begin
     'seconds_left', case when g.state = 'question' then public.pta_live_seconds_left(g) end,
     'ready_left', case when v_phase = 'ready' then public.pta_live_ready_left(g) end,
     'question', case when g.q_index >= 0 then g.questions -> g.q_index end,
-    'players', (select coalesce(jsonb_agg(name order by joined_at), '[]'::jsonb) from public.pta_live_players where game_id = g.id),
+    'players', (select coalesce(jsonb_agg(jsonb_build_object('id', id, 'name', name) order by joined_at), '[]'::jsonb)
+                from public.pta_live_players where game_id = g.id),
     'player_count', (select count(*) from public.pta_live_players where game_id = g.id),
     'answered', v_answered,
     'counts', v_counts,
@@ -200,6 +201,16 @@ begin
   perform public.pta_live_require_admin();
   update public.pta_live_games set state = 'ended', ended_at = coalesce(ended_at, now())
   where id = p_game_id and state <> 'ended';
+  return public.pta_live_host_state(p_game_id);
+end;
+$$;
+
+-- Host removes a player (e.g. a joke name on the projector); their phone gets 'kicked' on its next poll
+create function public.pta_live_kick(p_game_id uuid, p_player_id uuid)
+returns jsonb language plpgsql volatile security definer set search_path = public as $$
+begin
+  perform public.pta_live_require_admin();
+  delete from public.pta_live_players where id = p_player_id and game_id = p_game_id;
   return public.pta_live_host_state(p_game_id);
 end;
 $$;
@@ -303,15 +314,19 @@ end;
 $$;
 
 -- ── Who may call what ──
+-- Supabase grants EXECUTE on new functions straight to anon and authenticated, so revoke from them too
 revoke execute on function public.pta_live_require_admin(), public.pta_live_board(uuid),
+  public.pta_live_open_at(public.pta_live_games), public.pta_live_phase(public.pta_live_games),
+  public.pta_live_seconds_left(public.pta_live_games), public.pta_live_ready_left(public.pta_live_games),
+  public.pta_live_public_question(public.pta_live_games),
   public.pta_live_create(uuid, int, int), public.pta_live_host_state(uuid),
-  public.pta_live_advance(uuid, int, text), public.pta_live_end(uuid),
+  public.pta_live_advance(uuid, int, text), public.pta_live_end(uuid), public.pta_live_kick(uuid, uuid),
   public.pta_live_join(text, text), public.pta_live_state(text, uuid, uuid),
-  public.pta_live_answer(uuid, uuid, int, text) from public;
+  public.pta_live_answer(uuid, uuid, int, text) from public, anon, authenticated;
 grant execute on function public.pta_live_join(text, text), public.pta_live_state(text, uuid, uuid),
   public.pta_live_answer(uuid, uuid, int, text) to anon, authenticated;
 grant execute on function public.pta_live_create(uuid, int, int), public.pta_live_host_state(uuid),
-  public.pta_live_advance(uuid, int, text), public.pta_live_end(uuid) to authenticated;
+  public.pta_live_advance(uuid, int, text), public.pta_live_end(uuid), public.pta_live_kick(uuid, uuid) to authenticated;
 
 commit;
 
@@ -321,4 +336,4 @@ notify pgrst, 'reload schema';
 select (select count(*) from information_schema.tables where table_schema = 'public'
         and table_name in ('pta_live_games', 'pta_live_players', 'pta_live_answers')) = 3 as live_ready,
        (select count(*) from pg_proc where proname in ('pta_live_create', 'pta_live_host_state', 'pta_live_advance',
-        'pta_live_end', 'pta_live_join', 'pta_live_state', 'pta_live_answer')) = 7 as rpcs_ready;
+        'pta_live_end', 'pta_live_kick', 'pta_live_join', 'pta_live_state', 'pta_live_answer')) = 8 as rpcs_ready;

@@ -71,7 +71,15 @@ async function hostAdvance(from) {
   const { data, error } = await db.rpc('pta_live_advance', { p_game_id: game.gameId, p_from_index: from.q_index, p_from_state: from.state });
   game.busy = false;
   if (LIVE !== game) return;
-  if (!error && data && !data.error) { game.state = data; drawHost(data); }
+  if (error) { game.autoSentFor = -1; return; }   // let the next poll try the auto-reveal again
+  if (data && !data.error) { game.state = data; drawHost(data); }
+}
+
+async function kickPlayer(id) {
+  if (!LIVE) return;
+  const game = LIVE;
+  const { data, error } = await db.rpc('pta_live_kick', { p_game_id: game.gameId, p_player_id: id });
+  if (LIVE === game && !error && data && !data.error) { game.state = data; updateHost(data); }
 }
 
 async function endLive() {
@@ -141,6 +149,7 @@ function lobbyView(hs) {
         el('div', { class: 'live-url', text: url.replace('https://', '') }),
         el('div', { class: 'live-count', id: 'liveCount' }))),
     el('div', { class: 'live-names', id: 'liveNames' }),
+    el('div', { class: 'live-hint', text: 'Click a name to remove it' }),
     primary('Start ▶', () => hostAdvance(LIVE.state)));
 }
 
@@ -197,8 +206,11 @@ function updateHost(hs) {
   const set = (id, text) => { const n = document.getElementById(id); if (n) n.textContent = text; };
   set('liveCount', hs.player_count + (hs.player_count === 1 ? ' player' : ' players'));
   const names = document.getElementById('liveNames');
-  if (names && names.childElementCount !== (hs.players || []).length) {
-    names.replaceChildren(...(hs.players || []).map(n => el('bdi', { class: 'live-name', text: n })));
+  const ids = (hs.players || []).map(p => p.id).join(',');
+  if (names && names.dataset.ids !== ids) {
+    names.dataset.ids = ids;
+    names.replaceChildren(...(hs.players || []).map(p => el('button', { class: 'live-name', title: 'Remove', dir: 'auto',
+      onclick: () => kickPlayer(p.id) }, el('bdi', { text: p.name }), el('span', { class: 'live-x', text: ' ✕' }))));
   }
   const p = document.getElementById('livePrimary');
   if (p && hs.state === 'lobby') p.disabled = !hs.player_count;
