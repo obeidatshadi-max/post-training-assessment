@@ -6,6 +6,7 @@ const confidence = {}; // {qid: 'sure' | 'think' | 'guess'}
 const ratings = {};    // {relevance: 1-5, apply: 1-5}
 let lastResult = null; // {score, score_pct}, kept so the results screen can switch language
 let participantName = '';
+let participantCompany = '';
 let participantMobile = '';
 let participantEmail = '';
 let SESSION = null; // { id, slug, name, session_date }
@@ -28,6 +29,8 @@ function applyLang() {
   document.getElementById('regSubtitle').textContent = t('regSubtitle', lang);
   document.getElementById('nameLabel').textContent = t('namePlaceholder', lang);
   document.getElementById('nameInput').placeholder = t('namePlaceholder', lang);
+  document.getElementById('companyLabel').textContent = t('companyLabel', lang);
+  document.getElementById('companyInput').placeholder = t('companyPlaceholder', lang);
   document.getElementById('mobileLabel').textContent = t('mobilePlaceholder', lang);
   document.getElementById('mobileInput').placeholder = t('mobilePlaceholder', lang);
   document.getElementById('emailLabel').textContent = t('emailPlaceholder', lang);
@@ -174,6 +177,8 @@ function normalizeEmail(raw) {
 // ── Registration ──────────────────────────────────
 async function handleStart() {
   const nameVal = document.getElementById('nameInput').value.trim();
+  const companyVal = document.getElementById('companyInput').value.trim().replace(/\s+/g, ' ');
+  const companyErr = document.getElementById('companyError');
   const mobileRaw = document.getElementById('mobileInput').value.trim();
   const mobileVal = mobileRaw ? (normalizeMobile(mobileRaw) || mobileRaw) : '';
   const emailVal = normalizeEmail(document.getElementById('emailInput').value);
@@ -184,6 +189,7 @@ async function handleStart() {
 
   // Clear previous errors
   nameErr.textContent = ''; nameErr.classList.remove('visible');
+  companyErr.textContent = ''; companyErr.classList.remove('visible');
   mobileErr.textContent = ''; mobileErr.classList.remove('visible');
   emailErr.textContent = ''; emailErr.classList.remove('visible');
   globalErr.textContent = ''; globalErr.classList.remove('visible');
@@ -193,6 +199,12 @@ async function handleStart() {
   if (!nameVal) {
     nameErr.textContent = t('nameRequired', lang);
     nameErr.classList.add('visible');
+    valid = false;
+  }
+
+  if (!companyVal) {
+    companyErr.textContent = t('companyRequired', lang);
+    companyErr.classList.add('visible');
     valid = false;
   }
 
@@ -244,6 +256,7 @@ async function handleStart() {
   }
 
   participantName = nameVal;
+  participantCompany = companyVal;
   participantMobile = mobileVal;
   participantEmail = emailVal;
   btn.disabled = false;
@@ -377,14 +390,16 @@ async function handleSubmit() {
     years: document.getElementById('yearsInput').value || undefined,
     region: document.getElementById('regionInput').value || undefined
   };
-  let { data, error } = await db.rpc('pta_submit_v2', {
+  const v2 = {
     ...base,
     p_confidence: confidence,
     p_profile: profile,
     p_ratings: ratings,
     p_commitment: document.getElementById('commitInput').value
-  });
-  // Database not upgraded yet: fall back to the original submit so nobody loses their answers.
+  };
+  let { data, error } = await db.rpc('pta_submit_v2', { ...v2, p_company: participantCompany });
+  // Database not upgraded yet: step back to the older submits so nobody loses their answers.
+  if (error && error.code === 'PGRST202') ({ data, error } = await db.rpc('pta_submit_v2', v2));
   if (error && error.code === 'PGRST202') ({ data, error } = await db.rpc('pta_submit', base));
 
   if (error || !data) return fail('submitError');
@@ -466,12 +481,12 @@ function showResults(score, score_pct) {
 
 // ── Init ──────────────────────────────────────────
 // Enter key starts; typing in a field clears its error and the "need one contact" message.
-['nameInput', 'mobileInput', 'emailInput'].forEach(id => {
+['nameInput', 'companyInput', 'mobileInput', 'emailInput'].forEach(id => {
   const el = document.getElementById(id);
   el.addEventListener('keydown', e => { if (e.key === 'Enter') handleStart(); });
   el.addEventListener('input', () => {
     const toClear = [id.replace('Input', 'Error'), 'regGlobalError'];
-    if (id !== 'nameInput') toClear.push('mobileError'); // holds "enter mobile or email"
+    if (id === 'mobileInput' || id === 'emailInput') toClear.push('mobileError'); // holds "enter mobile or email"
     toClear.forEach(eid => {
       const err = document.getElementById(eid);
       err.textContent = ''; err.classList.remove('visible');

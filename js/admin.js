@@ -92,8 +92,8 @@ function applyFilters() {
   const flag = document.getElementById('filterFlag').value;
   const sessionId = document.getElementById('filterSession').value;
 
-  filtered = allSubmissions.filter(r => {
-    const date = r.created_at.slice(0, 10);
+  const matching = allSubmissions.filter(r => {
+    const date = localDay(r);
     if (sessionId !== 'all' && r.session_id !== sessionId) return false;
     if (from && date < from) return false;
     if (to && date > to) return false;
@@ -105,6 +105,8 @@ function applyFilters() {
     return true;
   });
 
+  renderGroupSummary(matching);           // admin-groups.js
+  filtered = matching.filter(inPickedGroup);
   renderTable(filtered);
 }
 
@@ -126,6 +128,8 @@ function renderTable(rows) {
 
     const nameTd = document.createElement('td');
     nameTd.textContent = r.name;
+    const companyTd = document.createElement('td');
+    companyTd.textContent = r.company || '—';
     const mobileTd = document.createElement('td');
     mobileTd.textContent = r.mobile || r.email || '—';
     const sessionTd = document.createElement('td');
@@ -145,6 +149,7 @@ function renderTable(rows) {
     dateTd.textContent = date;
 
     tr.appendChild(nameTd);
+    tr.appendChild(companyTd);
     tr.appendChild(mobileTd);
     tr.appendChild(sessionTd);
     tr.appendChild(scoreTd);
@@ -158,19 +163,13 @@ function renderTable(rows) {
 
 // ── CSV Export ────────────────────────────────────
 function exportCSV() {
-  const headers = ['Name', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date',
+  const headers = ['Name', 'Company', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date',
     'Role', 'Experience', 'Region', 'Useful (1-5)', 'Confident to apply (1-5)', 'Will apply first',
     'Mastered', 'Right but unsure', 'Knows the gap', 'Misconceptions',
     'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
-  // Quote every cell; a leading ' stops Excel from running text that starts like a formula
-  const escapeCell = v => {
-    let s = String(v == null ? '' : v);
-    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
-    return '"' + s.replace(/"/g, '""') + '"';
-  };
-
   const rows = filtered.map(r => [
     r.name,
+    r.company,
     r.mobile,
     r.email,
     sessionName(r.session_id),
@@ -191,14 +190,24 @@ function exportCSV() {
     r.open_q2,
     r.open_q3,
     r.trainer_notes
-  ].map(escapeCell));
+  ]);
+  downloadCSV('assessment-results', headers, rows);
+}
 
-  const csv = [headers.map(escapeCell).join(','), ...rows.map(r => r.join(','))].join('\n');
+// Quote every cell; a leading ' stops Excel from running text that starts like a formula
+function csvCell(v) {
+  let s = String(v == null ? '' : v);
+  if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+  return '"' + s.replace(/"/g, '""') + '"';
+}
+
+function downloadCSV(baseName, headers, rows) {
+  const csv = [headers, ...rows].map(r => r.map(csvCell).join(',')).join('\n');
   const blob = new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = 'assessment-results-' + new Date().toISOString().slice(0, 10) + '.csv';
+  a.download = baseName + '-' + new Date().toISOString().slice(0, 10) + '.csv';
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
@@ -305,6 +314,7 @@ function openPanel(row) {
   const lines = [
     ['Useful for work', rt.relevance ? rt.relevance + ' / 5' : '—'],
     ['Confident to apply', rt.apply ? rt.apply + ' / 5' : '—'],
+    ['Company', row.company || '—'],
     ['Will apply first', row.commitment === 'other' ? 'Something else' : (row.commitment || '—')],
     ['Role', ROLE_EN[p.role] || '—'],
     ['Experience', YEARS_EN[p.years] || '—'],

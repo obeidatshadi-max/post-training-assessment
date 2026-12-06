@@ -162,10 +162,15 @@ function renderInsights() {
       el('div', { class: 'bar-value', text: n + ' (' + pct(n, rows.length) + '%)' }))))
       : el('div', { class: 'empty-note', text: 'No answers yet.' }));
 
-  // ── Score by group (role / experience / region) ──
+  // ── Score by group (company / role / experience / region) ──
+  // Company: same cleanup as the Results grouping; shown with the spelling most people used
+  const companyNames = {};
+  rows.forEach(r => { const k = companyKey(r); if (k) (companyNames[k] = companyNames[k] || []).push((r.company || '').trim().replace(/\s+/g, ' ')); });
+  const companyLabel = k => { const c = {}; companyNames[k].forEach(n => c[n] = (c[n] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
   const groupTable = (title, field, nameOf) => {
     const m = {};
-    rows.forEach(r => { const v = (r.profile || {})[field]; if (v) (m[v] = m[v] || []).push(r.score_pct); });
+    const valueOf = typeof field === 'function' ? field : r => (r.profile || {})[field];
+    rows.forEach(r => { const v = valueOf(r); if (v) (m[v] = m[v] || []).push(r.score_pct); });
     const list = Object.entries(m).sort((a, b) => avg(b[1]) - avg(a[1]));
     return el('div', { class: 'group-col' }, el('h4', { text: title }),
       list.length ? el('table', { class: 'ins-table compact' }, el('tbody', {}, ...list.map(([k, v]) =>
@@ -174,6 +179,7 @@ function renderInsights() {
   };
   const groups = el('div', { class: 'ins-card' }, el('h3', { text: 'Average score by group' }),
     el('div', { class: 'group-grid' },
+      groupTable('Company', companyKey, companyLabel),
       groupTable('Role', 'role', k => ROLE_EN[k] || k),
       groupTable('Experience', 'years', k => YEARS_EN[k] || k),
       groupTable('Region', 'region', regionName)));

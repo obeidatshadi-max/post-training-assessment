@@ -1190,3 +1190,12 @@ tr:hover td {
 .kv-row { display: flex; justify-content: space-between; gap: 12px; font-size: 0.86rem; padding: 4px 0; border-bottom: 1px dashed var(--border); }
 .kv-row span { color: var(--muted); }
 .open-q-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+
+/* -----------------------------------------
+   Admin: Results grouping (workshop day / company)
+   ----------------------------------------- */
+.group-summary-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.group-table tbody tr { cursor: pointer; }
+.group-table tbody tr:hover td { background: var(--bg, #F8FAFC); }
+.group-table tbody tr.group-picked td { background: #E0F2FE; font-weight: 600; }
+.group-table td:nth-last-child(-n+4) { white-space: nowrap; }
