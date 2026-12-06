@@ -3,10 +3,11 @@
 
 let groupPick = null; // key of the group clicked in the summary, or null for all
 
-// Day the submission was made, in the admin's local time (YYYY-MM-DD)
+// Day the submission was made, in workshop time (Iraq), as YYYY-MM-DD.
+// Fixed zone so the same person lands on the same day whatever computer the admin uses.
+const WORKSHOP_DAY = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Baghdad', year: 'numeric', month: '2-digit', day: '2-digit' });
 function localDay(r) {
-  const d = new Date(r.created_at);
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  return WORKSHOP_DAY.format(new Date(r.created_at));
 }
 
 function dayLabel(day) {
@@ -53,7 +54,7 @@ function buildGroups(rows, mode) {
   const m = new Map();
   rows.forEach(r => {
     const key = groupKeyOf(r, mode);
-    if (!m.has(key)) m.set(key, { key, day: localDay(r), rows: [], spellings: {} });
+    if (!m.has(key)) m.set(key, { key, day: localDay(r), rows: [], spellings: Object.create(null) }); // typed names may be 'constructor' etc.
     const g = m.get(key);
     g.rows.push(r);
     const name = (r.company || '').trim().replace(/\s+/g, ' ');

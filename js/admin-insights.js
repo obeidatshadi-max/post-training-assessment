@@ -164,11 +164,11 @@ function renderInsights() {
 
   // ── Score by group (company / role / experience / region) ──
   // Company: same cleanup as the Results grouping; shown with the spelling most people used
-  const companyNames = {};
+  const companyNames = Object.create(null); // keys are typed by participants
   rows.forEach(r => { const k = companyKey(r); if (k) (companyNames[k] = companyNames[k] || []).push((r.company || '').trim().replace(/\s+/g, ' ')); });
-  const companyLabel = k => { const c = {}; companyNames[k].forEach(n => c[n] = (c[n] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
+  const companyLabel = k => { const c = Object.create(null); companyNames[k].forEach(n => c[n] = (c[n] || 0) + 1); return Object.entries(c).sort((a, b) => b[1] - a[1])[0][0]; };
   const groupTable = (title, field, nameOf) => {
-    const m = {};
+    const m = Object.create(null);
     const valueOf = typeof field === 'function' ? field : r => (r.profile || {})[field];
     rows.forEach(r => { const v = valueOf(r); if (v) (m[v] = m[v] || []).push(r.score_pct); });
     const list = Object.entries(m).sort((a, b) => avg(b[1]) - avg(a[1]));

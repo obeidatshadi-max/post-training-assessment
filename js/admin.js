@@ -123,7 +123,7 @@ function renderTable(rows) {
 
   rows.forEach(r => {
     const scoreClass = r.score_pct >= 70 ? 'badge-green' : r.score_pct >= 50 ? 'badge-amber' : 'badge-red';
-    const date = new Date(r.created_at).toLocaleDateString('en-GB');
+    const date = new Date(r.created_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' });
     const tr = document.createElement('tr');
 
     const nameTd = document.createElement('td');
@@ -178,7 +178,7 @@ function exportCSV() {
     r.score_pct,
     r.auto_flagged ? 'Yes' : 'No',
     r.trainer_flagged ? 'Yes' : 'No',
-    new Date(r.created_at).toLocaleDateString('en-GB'),
+    new Date(r.created_at).toLocaleDateString('en-GB', { timeZone: 'Asia/Baghdad' }),
     ROLE_EN[(r.profile || {}).role] || '',
     YEARS_EN[(r.profile || {}).years] || '',
     (r.profile || {}).region ? regionName(r.profile.region) : '',
