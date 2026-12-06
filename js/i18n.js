@@ -19,7 +19,7 @@ const I18N = {
     emailExists: 'This email address has already been used to submit the assessment.',
     contactExists: 'This contact information has already been used to submit the assessment.',
     startBtn: 'Start Assessment',
-    questionOf: 'Question {n} of 12',
+    questionOf: 'Question {n} of {total}',
     nextBtn: 'Next',
     prevBtn: 'Back',
     openTitle: 'Open Questions',
@@ -31,7 +31,7 @@ const I18N = {
     submitting: 'Submitting...',
     resultsTitle: 'Your Results',
     scoreLabel: 'Your Score',
-    outOf: 'out of 12',
+    outOf: 'out of {total}',
     gradeExcellent: 'Excellent work! You have strong potential.',
     gradeGood: 'Good effort. Keep developing your skills.',
     gradeNeedsWork: 'Keep learning. Practice makes perfect.',
@@ -41,7 +41,9 @@ const I18N = {
     thankYouMsg: 'Your assessment has been submitted successfully. Good luck!',
     submitError: 'Something went wrong. Please try again.',
     allAnswersRequired: 'Please answer all questions before submitting.',
-    checking: 'Checking...'
+    checking: 'Checking...',
+    closedTitle: 'Assessment not available',
+    closedMsg: 'This assessment link is closed or not valid. Please ask your trainer for the correct link.'
   },
   ar: {
     pageTitle: 'استبيان ما بعد التدريب',
@@ -63,7 +65,7 @@ const I18N = {
     emailExists: 'تم تقديم التقييم بهذا البريد الإلكتروني مسبقاً.',
     contactExists: 'تم تقديم التقييم بهذه المعلومات مسبقاً.',
     startBtn: 'ابدأ التقييم',
-    questionOf: 'سؤال {n} من 12',
+    questionOf: 'سؤال {n} من {total}',
     nextBtn: 'التالي',
     prevBtn: 'السابق',
     openTitle: 'أسئلة مفتوحة',
@@ -75,7 +77,7 @@ const I18N = {
     submitting: 'جاري الإرسال...',
     resultsTitle: 'نتائجك',
     scoreLabel: 'درجتك',
-    outOf: 'من 12',
+    outOf: 'من {total}',
     gradeExcellent: 'ممتاز! لديك إمكانات قوية.',
     gradeGood: 'جيد. استمر في تطوير مهاراتك.',
     gradeNeedsWork: 'استمر في التعلم. التكرار مفتاح النجاح.',
@@ -85,7 +87,9 @@ const I18N = {
     thankYouMsg: 'تم إرسال تقييمك بنجاح. حظاً موفقاً!',
     submitError: 'حدث خطأ ما. يرجى المحاولة مرة أخرى.',
     allAnswersRequired: 'يرجى الإجابة على جميع الأسئلة قبل الإرسال.',
-    checking: 'جاري التحقق...'
+    checking: 'جاري التحقق...',
+    closedTitle: 'التقييم غير متاح',
+    closedMsg: 'رابط هذا التقييم مغلق أو غير صحيح. يرجى طلب الرابط الصحيح من المدرب.'
   }
 };
 

@@ -5,6 +5,8 @@ const answers = {};
 let participantName = '';
 let participantMobile = '';
 let participantEmail = '';
+let SESSION = null; // { id, slug, name, session_date }
+let QUIZ = [];      // questions of this session, loaded from the database
 
 // ── Language ──────────────────────────────────────
 function toggleLang() {
@@ -17,7 +19,7 @@ function applyLang() {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.getElementById('langBtn').textContent = t('langToggle', lang);
-  document.getElementById('headerTitle').textContent = t('headerTitle', lang);
+  document.getElementById('headerTitle').textContent = SESSION ? SESSION.name : t('headerTitle', lang);
   document.getElementById('headerSubtitle').textContent = t('headerSubtitle', lang);
   document.getElementById('regTitle').textContent = t('regTitle', lang);
   document.getElementById('regSubtitle').textContent = t('regSubtitle', lang);
@@ -43,6 +45,9 @@ function applyLang() {
   document.getElementById('resultsTitle').textContent = t('resultsTitle', lang);
   document.getElementById('thankYouTitle').textContent = t('thankYouTitle', lang);
   document.getElementById('thankYouMsg').textContent = t('thankYouMsg', lang);
+  document.getElementById('closedTitle').textContent = t('closedTitle', lang);
+  document.getElementById('closedMsg').textContent = t('closedMsg', lang);
+  if (QUIZ.length) document.getElementById('scoreOut').textContent = t('outOf', lang, { total: QUIZ.length });
   // Re-render current question if on MCQ screen
   if (document.getElementById('screenMCQ').classList.contains('active')) {
     renderQuestion(currentQ);
@@ -139,9 +144,10 @@ async function handleStart() {
   btn.textContent = t('checking', lang);
 
   try {
-    const { data: exists, error } = await db.rpc('check_contact_exists', {
+    const { data: exists, error } = await db.rpc('check_contact_exists_in_session', {
       p_mobile: mobileVal || null,
-      p_email: emailVal || null
+      p_email: emailVal || null,
+      p_session_id: SESSION.id
     });
     if (error) throw error;
     if (exists) {
@@ -171,11 +177,11 @@ async function handleStart() {
 
 // ── MCQ ───────────────────────────────────────────
 function renderQuestion(index) {
-  const q = QUESTIONS[index];
-  const total = QUESTIONS.length;
+  const q = QUIZ[index];
+  const total = QUIZ.length;
   const pct = Math.round(((index + 1) / total) * 100);
 
-  document.getElementById('progressLabel').textContent = t('questionOf', lang, { n: index + 1 });
+  document.getElementById('progressLabel').textContent = t('questionOf', lang, { n: index + 1, total });
   document.getElementById('progressFill').style.width = pct + '%';
   document.getElementById('questionText').textContent = q[lang] || q.en;
 
@@ -225,7 +231,7 @@ function prevQuestion() {
 }
 
 function nextQuestion() {
-  const q = QUESTIONS[currentQ];
+  const q = QUIZ[currentQ];
   if (!answers[q.id]) {
     // Briefly highlight the options list to indicate selection needed
     const list = document.getElementById('optionsList');
@@ -237,7 +243,7 @@ function nextQuestion() {
     }, 800);
     return;
   }
-  if (currentQ < QUESTIONS.length - 1) {
+  if (currentQ < QUIZ.length - 1) {
     currentQ++;
     renderQuestion(currentQ);
     window.scrollTo(0, 0);
@@ -250,7 +256,7 @@ function nextQuestion() {
 // ── Scoring ───────────────────────────────────────
 function calculateScore() {
   let score = 0;
-  QUESTIONS.forEach(q => {
+  QUIZ.forEach(q => {
     if (answers[q.id] === q.correct) score++;
   });
   return score;
@@ -263,12 +269,15 @@ async function handleSubmit() {
   errEl.classList.remove('visible');
 
   const score = calculateScore();
-  const score_pct = Math.round((score / QUESTIONS.length) * 100);
+  const score_pct = Math.round((score / QUIZ.length) * 100);
 
   btn.disabled = true;
   btn.textContent = t('submitting', lang);
 
+  // Score, total and the question copy are also computed by the database on insert.
   const payload = {
+    session_id: SESSION.id,
+    total: QUIZ.length,
     name: participantName,
     mobile: participantMobile || null,
     email: participantEmail || null,
@@ -304,7 +313,7 @@ function showResults(score, score_pct) {
   circle.className = 'score-circle ' + gradeClass;
 
   document.getElementById('scoreNum').textContent = score;
-  document.getElementById('scoreOut').textContent = t('outOf', lang);
+  document.getElementById('scoreOut').textContent = t('outOf', lang, { total: QUIZ.length });
   document.getElementById('scorePct').textContent = score_pct + '%';
 
   const gradeKey = score_pct >= 70 ? 'gradeExcellent' : score_pct >= 50 ? 'gradeGood' : 'gradeNeedsWork';
@@ -316,7 +325,7 @@ function showResults(score, score_pct) {
 
   const list = document.getElementById('resultsList');
   list.innerHTML = '';
-  QUESTIONS.forEach(q => {
+  QUIZ.forEach(q => {
     const isCorrect = answers[q.id] === q.correct;
     const correctOpt = q.options.find(o => o.key === q.correct);
     const yourOpt = q.options.find(o => o.key === answers[q.id]);
@@ -367,4 +376,30 @@ function showResults(score, score_pct) {
     });
   });
 });
+
+// Load the session from ?s=<code>; no code = the default session.
+async function loadQuiz() {
+  const startBtn = document.getElementById('startBtn');
+  startBtn.disabled = true;
+  const slug = new URLSearchParams(location.search).get('s');
+  let data = null;
+  try {
+    const res = await db.rpc('get_session_quiz', { p_slug: slug || null });
+    if (res.error) throw res.error;
+    data = res.data;
+  } catch (e) {
+    console.error('Quiz load failed:', e.message || e);
+  }
+  if (!data || !Array.isArray(data.questions) || !data.questions.length) {
+    showScreen('screenClosed');
+    return;
+  }
+  SESSION = { id: data.id, slug: data.slug, name: data.name, session_date: data.session_date };
+  QUIZ = data.questions;
+  document.title = SESSION.name;
+  startBtn.disabled = false;
+  applyLang();
+}
+
 applyLang();
+loadQuiz();

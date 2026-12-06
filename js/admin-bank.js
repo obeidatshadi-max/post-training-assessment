@@ -1,0 +1,383 @@
+// ── Question bank + sessions (admin) ──────────────
+// Tables: pta_questions, pta_sessions (see sql/2026-12-06-question-bank-sessions.sql).
+// "Remove" archives a question: past results keep their own copy, and the
+// question drops out of every session's quiz.
+
+let BANK = [];      // all questions, including archived
+let SESSIONS = [];  // all sessions
+const SITE_URL = 'https://post-training-assessment.netlify.app/';
+const KEYS = ['a', 'b', 'c', 'd'];
+
+// Small DOM helper — always sets text via textContent (no HTML injection).
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  Object.entries(props).forEach(([k, v]) => {
+    if (k === 'class') node.className = v;
+    else if (k === 'text') node.textContent = v;
+    else if (k.startsWith('on')) node.addEventListener(k.slice(2), v);
+    else if (v === true) node.setAttribute(k, '');
+    else if (v !== false && v != null) node.setAttribute(k, v);
+  });
+  children.flat().forEach(c => { if (c != null) node.append(c); });
+  return node;
+}
+
+// ── Tabs ──────────────────────────────────────────
+function showTab(id) {
+  document.querySelectorAll('.tab-section').forEach(s => s.classList.toggle('active', s.id === id));
+  document.querySelectorAll('.admin-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === id));
+}
+
+// ── Load ──────────────────────────────────────────
+async function loadBank() {
+  const [qRes, sRes] = await Promise.all([
+    db.from('pta_questions').select('*').order('created_at', { ascending: true }),
+    db.from('pta_sessions').select('*').order('created_at', { ascending: false })
+  ]);
+  const errBox = document.getElementById('bankError');
+  if (qRes.error || sRes.error) {
+    const msg = (qRes.error || sRes.error).message;
+    console.error('Bank load failed:', msg);
+    errBox.textContent = 'Could not load questions/sessions: ' + msg;
+    errBox.classList.add('visible');
+    return;
+  }
+  errBox.classList.remove('visible');
+  BANK = qRes.data || [];
+  SESSIONS = sRes.data || [];
+  fillTopicFilter();
+  fillSessionFilter();
+  renderQuestions();
+  renderSessions();
+}
+
+function topics() {
+  return [...new Set(BANK.filter(q => !q.archived).map(q => q.topic))].sort();
+}
+
+function fillTopicFilter() {
+  const sel = document.getElementById('qTopicFilter');
+  const keep = sel.value;
+  sel.replaceChildren(el('option', { value: 'all', text: 'All Topics' }),
+    ...topics().map(t => el('option', { value: t, text: t })));
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'all';
+}
+
+function fillSessionFilter() {
+  const sel = document.getElementById('filterSession');
+  const keep = sel.value;
+  sel.replaceChildren(el('option', { value: 'all', text: 'All Sessions' }),
+    ...SESSIONS.map(s => el('option', { value: s.id, text: s.name })));
+  sel.value = [...sel.options].some(o => o.value === keep) ? keep : 'all';
+}
+
+function sessionsUsing(qid) {
+  return SESSIONS.filter(s => (s.question_ids || []).includes(qid));
+}
+
+// ── Questions list ────────────────────────────────
+function renderQuestions() {
+  const topic = document.getElementById('qTopicFilter').value;
+  const search = document.getElementById('qSearch').value.trim().toLowerCase();
+  const showRemoved = document.getElementById('qShowRemoved').checked;
+  const list = document.getElementById('qList');
+
+  const rows = BANK.filter(q =>
+    (showRemoved || !q.archived) &&
+    (topic === 'all' || q.topic === topic) &&
+    (!search || (q.en + ' ' + q.ar + ' ' + q.topic).toLowerCase().includes(search)));
+
+  if (!rows.length) {
+    list.replaceChildren(el('div', { class: 'empty-note', text: 'No questions found.' }));
+    return;
+  }
+  list.replaceChildren(...rows.map(questionCard));
+}
+
+function questionCard(q) {
+  const correct = (q.options || []).find(o => o.key === q.correct);
+  const used = sessionsUsing(q.id);
+  const actions = q.archived
+    ? [el('button', { class: 'btn btn-outline btn-sm', text: 'Restore', onclick: () => setArchived(q, false) })]
+    : [el('button', { class: 'btn btn-outline btn-sm', text: 'Edit', onclick: () => openQuestionEditor(q) }),
+       confirmButton('Remove', 'Click again to remove', () => setArchived(q, true))];
+
+  return el('div', { class: 'item-card' + (q.archived ? ' archived' : '') },
+    el('div', { class: 'item-main' },
+      el('div', { class: 'item-meta' },
+        el('span', { class: 'badge badge-topic', text: q.topic }),
+        q.archived ? el('span', { class: 'badge badge-red', text: 'Removed' }) : null,
+        el('span', { class: 'item-sub', text: used.length ? 'In ' + used.length + ' session(s)' : 'Not in any session' })),
+      el('div', { class: 'item-title', text: q.en }),
+      q.ar ? el('div', { class: 'item-ar', dir: 'rtl', text: q.ar }) : null,
+      el('div', { class: 'item-sub', text: '✓ ' + (correct ? correct.key.toUpperCase() + ') ' + correct.en : '—') })),
+    el('div', { class: 'item-actions' }, actions));
+}
+
+// Two-click button instead of a browser confirm() dialog.
+function confirmButton(label, confirmLabel, action) {
+  let armed = false, timer;
+  const btn = el('button', { class: 'btn btn-outline btn-sm btn-danger-outline', text: label });
+  btn.addEventListener('click', () => {
+    if (!armed) {
+      armed = true; btn.textContent = confirmLabel;
+      timer = setTimeout(() => { armed = false; btn.textContent = label; }, 3000);
+      return;
+    }
+    clearTimeout(timer);
+    action();
+  });
+  return btn;
+}
+
+async function setArchived(q, archived) {
+  const { error } = await db.from('pta_questions')
+    .update({ archived, updated_at: new Date().toISOString() }).eq('id', q.id);
+  if (error) return showBankError(error.message);
+  q.archived = archived;
+  fillTopicFilter();
+  renderQuestions();
+  renderSessions();
+}
+
+function showBankError(msg) {
+  const box = document.getElementById('bankError');
+  box.textContent = 'Save failed: ' + msg;
+  box.classList.add('visible');
+}
+
+// ── Editor panel (shared) ─────────────────────────
+function openEditor(title, body, onSave) {
+  document.getElementById('editTitle').textContent = title;
+  document.getElementById('editBody').replaceChildren(body);
+  const err = document.getElementById('editError');
+  err.textContent = ''; err.classList.remove('visible');
+  const save = document.getElementById('editSave');
+  save.disabled = false;
+  save.onclick = async () => {
+    err.classList.remove('visible');
+    save.disabled = true;
+    const msg = await onSave();
+    save.disabled = false;
+    if (msg) { err.textContent = msg; err.classList.add('visible'); return; }
+    closeEditor();
+  };
+  document.getElementById('editOverlay').classList.add('open');
+  document.getElementById('editPanel').classList.add('open');
+}
+
+function closeEditor() {
+  document.getElementById('editOverlay').classList.remove('open');
+  document.getElementById('editPanel').classList.remove('open');
+}
+
+function field(label, input, hint) {
+  return el('div', { class: 'form-group' }, el('label', { text: label }), input,
+    hint ? el('div', { class: 'field-hint', text: hint }) : null);
+}
+
+// ── Question editor ───────────────────────────────
+function openQuestionEditor(q) {
+  const opts = KEYS.map(k => (q && q.options.find(o => o.key === k)) || { key: k, en: '', ar: '' });
+  const topicIn = el('input', { type: 'text', list: 'topicList', value: q ? q.topic : '', placeholder: 'e.g. Objection Handling' });
+  const topicList = el('datalist', { id: 'topicList' }, topics().map(t => el('option', { value: t })));
+  const enIn = el('textarea', { class: 'notes-textarea', rows: 2 }); enIn.value = q ? q.en : '';
+  const arIn = el('textarea', { class: 'notes-textarea', rows: 2, dir: 'rtl' }); arIn.value = q ? q.ar : '';
+
+  const optRows = opts.map(o => {
+    const radio = el('input', { type: 'radio', name: 'correctKey', value: o.key, checked: !!(q && q.correct === o.key) });
+    const oEn = el('input', { type: 'text', value: o.en, placeholder: 'Option ' + o.key.toUpperCase() + ' (English)' });
+    const oAr = el('input', { type: 'text', value: o.ar, dir: 'rtl', placeholder: 'الخيار ' + o.key.toUpperCase() });
+    const row = el('div', { class: 'option-edit' },
+      el('label', { class: 'option-correct', title: 'Correct answer' }, radio, el('span', { text: o.key.toUpperCase() })),
+      el('div', { class: 'option-fields' }, oEn, oAr));
+    return { key: o.key, radio, oEn, oAr, row };
+  });
+
+  const used = q ? sessionsUsing(q.id) : [];
+  const body = el('div', {},
+    field('Topic', topicIn, 'Pick an existing topic or type a new one.'), topicList,
+    field('Question (English)', enIn),
+    field('Question (Arabic)', arIn, 'Optional — English is shown if empty.'),
+    el('div', { class: 'form-group' },
+      el('label', { text: 'Answers — tick the correct one' }),
+      optRows.map(r => r.row)),
+    used.length ? el('p', { class: 'field-hint', text: 'Used in: ' + used.map(s => s.name).join(', ') + '. Changes apply to new takers; past results keep the old wording.' }) : null);
+
+  openEditor(q ? 'Edit Question' : 'Add Question', body, async () => {
+    const correct = optRows.find(r => r.radio.checked);
+    const record = {
+      topic: topicIn.value.trim() || 'General',
+      en: enIn.value.trim(),
+      ar: arIn.value.trim(),
+      options: optRows.map(r => ({ key: r.key, en: r.oEn.value.trim(), ar: r.oAr.value.trim() })),
+      correct: correct ? correct.key : null,
+      updated_at: new Date().toISOString()
+    };
+    if (!record.en) return 'Please write the question in English.';
+    if (record.options.some(o => !o.en)) return 'Please fill all 4 answers in English.';
+    if (!record.correct) return 'Please tick the correct answer.';
+
+    const res = q
+      ? await db.from('pta_questions').update(record).eq('id', q.id).select().single()
+      : await db.from('pta_questions').insert(record).select().single();
+    if (res.error) return res.error.message;
+    if (q) Object.assign(q, res.data); else BANK.push(res.data);
+    fillTopicFilter();
+    renderQuestions();
+    renderSessions();
+    return null;
+  });
+}
+
+// ── Sessions list ─────────────────────────────────
+function sessionLink(s) {
+  return s.is_default ? SITE_URL : SITE_URL + '?s=' + encodeURIComponent(s.slug);
+}
+
+function liveCount(s) {
+  return (s.question_ids || []).filter(id => BANK.some(q => q.id === id && !q.archived)).length;
+}
+
+function renderSessions() {
+  const list = document.getElementById('sList');
+  if (!SESSIONS.length) {
+    list.replaceChildren(el('div', { class: 'empty-note', text: 'No sessions yet.' }));
+    return;
+  }
+  list.replaceChildren(...SESSIONS.map(s => {
+    const takers = (typeof allSubmissions !== 'undefined' ? allSubmissions : []).filter(r => r.session_id === s.id).length;
+    const n = liveCount(s);
+    const link = sessionLink(s);
+    const activeToggle = el('label', { class: 'toggle-switch', title: 'Open / closed' },
+      el('input', { type: 'checkbox', checked: s.active, onchange: e => setSessionActive(s, e.target.checked, e.target) }),
+      el('span', { class: 'toggle-slider' }));
+    const copyBtn = el('button', { class: 'btn btn-outline btn-sm', text: 'Copy link' });
+    copyBtn.addEventListener('click', () => copyText(link, copyBtn));
+
+    return el('div', { class: 'item-card' + (s.active ? '' : ' archived') },
+      el('div', { class: 'item-main' },
+        el('div', { class: 'item-meta' },
+          s.is_default ? el('span', { class: 'badge badge-topic', text: 'Default link' }) : null,
+          el('span', { class: 'badge ' + (s.active ? 'badge-green' : 'badge-red'), text: s.active ? 'Open' : 'Closed' }),
+          s.session_date ? el('span', { class: 'item-sub', text: new Date(s.session_date).toLocaleDateString('en-GB') }) : null),
+        el('div', { class: 'item-title', text: s.name }),
+        el('div', { class: 'item-sub', text: n + ' questions · ' + takers + ' submissions' }),
+        el('a', { class: 'item-link', href: link, target: '_blank', rel: 'noopener', text: link })),
+      el('div', { class: 'item-actions' },
+        activeToggle,
+        copyBtn,
+        el('a', { class: 'btn btn-outline btn-sm', target: '_blank', rel: 'noopener',
+          href: 'qr.html?' + (s.is_default ? '' : 's=' + encodeURIComponent(s.slug) + '&') + 'name=' + encodeURIComponent(s.name), text: 'QR' }),
+        el('button', { class: 'btn btn-outline btn-sm', text: 'Edit', onclick: () => openSessionEditor(s) })));
+  }));
+}
+
+function copyText(text, btn) {
+  const done = () => { const t = btn.textContent; btn.textContent = 'Copied ✓'; setTimeout(() => { btn.textContent = t; }, 1500); };
+  navigator.clipboard.writeText(text).then(done).catch(() => {
+    const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text;
+    document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
+  });
+}
+
+async function setSessionActive(s, active, input) {
+  const { error } = await db.from('pta_sessions').update({ active }).eq('id', s.id);
+  if (error) { input.checked = !active; return showBankError(error.message); }
+  s.active = active;
+  renderSessions();
+}
+
+function slugify(name) {
+  const base = name.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 32);
+  return base.length >= 2 ? base : 'session-' + Math.random().toString(36).slice(2, 6);
+}
+
+// ── Session editor ────────────────────────────────
+function openSessionEditor(s) {
+  let selected = s ? [...(s.question_ids || [])] : [];
+  const nameIn = el('input', { type: 'text', value: s ? s.name : '', placeholder: 'e.g. Objection Handling — Baghdad, Jan 2027' });
+  const dateIn = el('input', { type: 'date', value: s && s.session_date ? s.session_date : '' });
+  const slugIn = el('input', { type: 'text', value: s ? s.slug : '', placeholder: 'auto from name', dir: 'ltr' });
+  const activeIn = el('input', { type: 'checkbox', checked: s ? s.active : true });
+  let slugTouched = !!s;
+  slugIn.addEventListener('input', () => { slugTouched = true; });
+  nameIn.addEventListener('input', () => { if (!slugTouched) slugIn.value = slugify(nameIn.value); });
+
+  const selectedBox = el('div', { class: 'pick-list' });
+  const topicSel = el('select', {}, el('option', { value: 'all', text: 'All Topics' }), topics().map(t => el('option', { value: t, text: t })));
+  const availBox = el('div', { class: 'pick-list' });
+  const countLabel = el('label');
+
+  function renderPicker() {
+    document.getElementById('editError').classList.remove('visible');
+    countLabel.textContent = 'Questions in this session (' + selected.length + ') — in quiz order';
+    selectedBox.replaceChildren(...(selected.length ? selected.map((id, i) => {
+      const q = BANK.find(x => x.id === id);
+      const gone = !q || q.archived;
+      return el('div', { class: 'pick-row' + (gone ? ' archived' : '') },
+        el('span', { class: 'pick-num', text: String(i + 1) }),
+        el('span', { class: 'pick-text', text: q ? q.en : '(deleted question)' },
+          el('small', { text: q ? ' · ' + q.topic + (gone ? ' · removed, not shown in quiz' : '') : '' })),
+        el('button', { class: 'pick-btn', title: 'Move up', text: '↑', disabled: i === 0,
+          onclick: () => { [selected[i - 1], selected[i]] = [selected[i], selected[i - 1]]; renderPicker(); } }),
+        el('button', { class: 'pick-btn', title: 'Move down', text: '↓', disabled: i === selected.length - 1,
+          onclick: () => { [selected[i + 1], selected[i]] = [selected[i], selected[i + 1]]; renderPicker(); } }),
+        el('button', { class: 'pick-btn', title: 'Take out', text: '✕',
+          onclick: () => { selected.splice(i, 1); renderPicker(); } }));
+    }) : [el('div', { class: 'empty-note', text: 'No questions yet — add from the bank below.' })]));
+
+    const topic = topicSel.value;
+    const avail = BANK.filter(q => !q.archived && !selected.includes(q.id) && (topic === 'all' || q.topic === topic));
+    availBox.replaceChildren(...(avail.length ? avail.map(q =>
+      el('div', { class: 'pick-row' },
+        el('span', { class: 'pick-text', text: q.en }, el('small', { text: ' · ' + q.topic })),
+        el('button', { class: 'pick-btn pick-add', text: '+ Add', onclick: () => { selected.push(q.id); renderPicker(); } })))
+      : [el('div', { class: 'empty-note', text: 'Nothing left to add for this topic.' })]));
+    addAllBtn.disabled = !avail.length;
+    addAllBtn._avail = avail;
+  }
+  const addAllBtn = el('button', { class: 'btn btn-outline btn-sm', text: 'Add all shown' });
+  addAllBtn.addEventListener('click', () => { selected.push(...addAllBtn._avail.map(q => q.id)); renderPicker(); });
+  topicSel.addEventListener('change', renderPicker);
+
+  const body = el('div', {},
+    field('Session name', nameIn, 'Shown to participants at the top of the quiz.'),
+    field('Date', dateIn),
+    field('Link code', slugIn, s && s.is_default
+      ? 'Default session — also opens from the plain link without a code.'
+      : 'Letters, numbers and dashes. Changing it breaks links/QR codes already shared.'),
+    el('label', { class: 'check-label' }, activeIn, ' Open (participants can submit)'),
+    el('div', { class: 'form-group mt-16' }, countLabel, selectedBox),
+    el('div', { class: 'form-group' },
+      el('label', { text: 'Add from question bank' }),
+      el('div', { class: 'pick-toolbar' }, topicSel, addAllBtn),
+      availBox));
+  renderPicker();
+
+  openEditor(s ? 'Edit Session' : 'New Session', body, async () => {
+    const record = {
+      name: nameIn.value.trim(),
+      session_date: dateIn.value || null,
+      slug: (slugIn.value.trim() || slugify(nameIn.value)).toLowerCase(),
+      active: activeIn.checked,
+      question_ids: selected
+    };
+    if (!record.name) return 'Please give the session a name.';
+    if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(record.slug)) return 'Link code: 2–40 characters, lowercase letters, numbers and dashes only.';
+    if (!selected.some(id => BANK.some(q => q.id === id && !q.archived))) return 'Add at least one question.';
+
+    const res = s
+      ? await db.from('pta_sessions').update(record).eq('id', s.id).select().single()
+      : await db.from('pta_sessions').insert(record).select().single();
+    if (res.error) {
+      return res.error.code === '23505' ? 'That link code is already used by another session — pick another.' : res.error.message;
+    }
+    if (s) Object.assign(s, res.data); else SESSIONS.unshift(res.data);
+    fillSessionFilter();
+    renderSessions();
+    renderQuestions();
+    if (typeof applyFilters === 'function') applyFilters();
+    return null;
+  });
+}

@@ -39,8 +39,15 @@
       <button class="logout-btn" onclick="handleLogout()">Logout</button>
     </header>
 
+    <nav class="admin-tabs" role="tablist">
+      <button class="admin-tab active" data-tab="tabResults" onclick="showTab('tabResults')">Results</button>
+      <button class="admin-tab" data-tab="tabQuestions" onclick="showTab('tabQuestions')">Questions</button>
+      <button class="admin-tab" data-tab="tabSessions" onclick="showTab('tabSessions')">Sessions</button>
+    </nav>
+
     <div class="admin-container">
 
+     <section class="tab-section active" id="tabResults">
       <!-- Stats -->
       <div class="stats-grid">
         <div class="stat-card">
@@ -67,6 +74,9 @@
         <input type="date" id="filterFrom" onchange="applyFilters()" />
         <label style="font-size:.85rem;font-weight:600">To</label>
         <input type="date" id="filterTo" onchange="applyFilters()" />
+        <select id="filterSession" onchange="applyFilters()">
+          <option value="all">All Sessions</option>
+        </select>
         <select id="filterScore" onchange="applyFilters()">
           <option value="all">All Scores</option>
           <option value="pass">≥70% (Pass)</option>
@@ -88,6 +98,7 @@
             <tr>
               <th>Name</th>
               <th>Contact</th>
+              <th>Session</th>
               <th>Score</th>
               <th>Auto ⚑</th>
               <th>Trainer ⚑</th>
@@ -100,6 +111,30 @@
           No submissions found.
         </div>
       </div>
+     </section>
+
+     <!-- Question bank -->
+     <section class="tab-section" id="tabQuestions">
+      <div class="filter-bar">
+        <select id="qTopicFilter" onchange="renderQuestions()">
+          <option value="all">All Topics</option>
+        </select>
+        <input type="text" id="qSearch" placeholder="Search questions..." oninput="renderQuestions()" />
+        <label class="check-label"><input type="checkbox" id="qShowRemoved" onchange="renderQuestions()" /> Show removed</label>
+        <button class="btn btn-primary btn-sm export-btn" onclick="openQuestionEditor(null)">+ Add Question</button>
+      </div>
+      <div class="bank-error error-msg" id="bankError"></div>
+      <div id="qList" class="item-list"></div>
+     </section>
+
+     <!-- Sessions -->
+     <section class="tab-section" id="tabSessions">
+      <div class="filter-bar">
+        <p class="text-muted" style="font-size:.85rem">Each session is its own quiz with its own link and QR code.</p>
+        <button class="btn btn-primary btn-sm export-btn" onclick="openSessionEditor(null)">+ New Session</button>
+      </div>
+      <div id="sList" class="item-list"></div>
+     </section>
 
     </div>
   </div>
@@ -146,9 +181,26 @@
     </div>
   </div>
 
+  <!-- Editor panel (questions / sessions), content built by admin-bank.js -->
+  <div class="panel-overlay" id="editOverlay" onclick="closeEditor()"></div>
+  <div class="detail-panel editor-panel" id="editPanel">
+    <div class="panel-header">
+      <h2 id="editTitle"></h2>
+      <button class="panel-close" onclick="closeEditor()">✕</button>
+    </div>
+    <div class="panel-body" id="editBody"></div>
+    <div class="editor-footer">
+      <div class="error-msg" id="editError"></div>
+      <div class="editor-actions">
+        <button class="btn btn-outline btn-sm" onclick="closeEditor()">Cancel</button>
+        <button class="btn btn-primary btn-sm" id="editSave">Save</button>
+      </div>
+    </div>
+  </div>
+
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>
-  <script src="js/questions.js"></script>
+  <script src="js/admin-bank.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>
