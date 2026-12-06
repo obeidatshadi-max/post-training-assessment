@@ -270,6 +270,7 @@ function renderSessions() {
         el('a', { class: 'btn btn-outline btn-sm', target: '_blank', rel: 'noopener',
           href: 'qr.html?' + (s.is_default ? '' : 's=' + encodeURIComponent(s.slug) + '&') + 'name=' + encodeURIComponent(s.name), text: 'QR' }),
         el('button', { class: 'btn btn-outline btn-sm', text: '🏆 Top 3', onclick: () => openTop3(s) }),
+        el('button', { class: 'btn btn-outline btn-sm', text: '▶ Live game', onclick: () => openLiveStart(s) }),
         el('button', { class: 'btn btn-outline btn-sm', text: 'Edit', onclick: () => openSessionEditor(s) })));
   }));
 }
