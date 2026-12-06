@@ -165,7 +165,7 @@ function viewQuiz() {
       chips(['sure', 'think', 'guess'], v => T('conf_' + v), F.confidence[q.id], v => { F.confidence[q.id] = v; saveFollowDraft(); render(); })),
     msg(),
     navRow(() => { if (F.q === 0) F.step = 3; else F.q--; render(); }, () => {
-      if (!F.answers[q.id] || !F.confidence[q.id]) return (document.getElementById('fMsg').textContent = T('fPlanRequired').replace(/.*/, T('confLabel')));
+      if (!F.answers[q.id] || !F.confidence[q.id]) return (document.getElementById('fMsg').textContent = T('fAnswerRequired'));
       if (last) return sendFollowup();
       F.q++; saveFollowDraft(); render();
     }, last ? T('fSend') : null)];
