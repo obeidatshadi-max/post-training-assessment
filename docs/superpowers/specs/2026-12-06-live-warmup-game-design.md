@@ -1,16 +1,16 @@
 # Live warm-up game (Kahoot-style) — design
 
-Date: 2026-12-06 · Status: draft for approval (decisions from builder check added)
+Date: 2026-12-06 · Status: approved 2026-12-06
 
 ## Intent
 
-Start of workshop day 2: the trainer runs a fast, competitive recap of day-1 material
+Any time during the training (start of a day, after a module): the trainer runs a fast, competitive recap of what was covered
 to wake the room up and bring the content back before continuing. It is a **game**,
 not an assessment. The room plays together, question by question, the trainer
 discusses each answer, and individuals compete by name for a podium.
 
 Decided by Shadi:
-- Used at the **start of day 2** as a warm-up (not the end-of-day test).
+- Used as a **warm-up and during the training**, as often as wanted (not the end-of-training self-evaluation, which is the scored quiz + learning journal).
 - **Kahoot-style**: everyone on the same question at the same time; correct answer
   shown on the projector after each question.
 - **Individuals by name** compete (not companies, not teams).
