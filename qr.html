@@ -77,7 +77,8 @@
     // qr.html?s=<session code>&name=<session name> → QR for that session's link
     const params = new URLSearchParams(location.search);
     const slug = params.get('s');
-    const TARGET = 'https://post-training-assessment.netlify.app/' + (slug ? '?s=' + encodeURIComponent(slug) : '');
+    const PAGE = params.get('page') === 'follow' ? 'follow.html' : '';   // 30-day follow-up QR
+    const TARGET = 'https://post-training-assessment.netlify.app/' + PAGE + (slug ? '?s=' + encodeURIComponent(slug) : '');
     if (params.get('name')) document.getElementById('qrTitle').textContent = params.get('name');
     document.getElementById('qrUrl').textContent = TARGET;
     const QR_API = 'https://api.qrserver.com/v1/create-qr-code/?size=300x300&margin=10&data=' +

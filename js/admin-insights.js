@@ -46,6 +46,8 @@ function renderInsights() {
     box.replaceChildren(el('div', { class: 'empty-note', text: 'Nobody has answered this quiz yet.' }));
     return;
   }
+  const session = (typeof SESSIONS !== 'undefined' ? SESSIONS : []).find(x => x.id === sessionId);
+  const cmp = compareRows(rows);
 
   // ── Walk every answer once ──
   const qStats = new Map();    // qid -> stats
@@ -208,11 +210,40 @@ function renderInsights() {
   const steps = nextSteps({
     topics: topicRows.map(([name, s]) => ({ name, pctRight: pct(s.right, s.n) })),
     hardest: hardOpt ? { text: hard.q.en, wrongOption: hardOpt.en, wrongPct: pct(hardTop[1], hard.n) } : null,
-    followUp: follow.length, unmatched: untagged, applyAvg: apply.length ? avg(apply) : null, people: rows.length });
+    followUp: follow.length, unmatched: untagged, applyAvg: apply.length ? avg(apply) : null, people: rows.length,
+    followup: { open: !!(session && session.followup_open), back: cmp.back, notYetPct: notYetPct(cmp) } });
+  const day30Card = followupCard(cmp);
   const nextCard = el('div', { class: 'ins-card ins-next' },
     el('h3', { text: 'What to do next' }),
     el('ul', {}, ...steps.map(s => el('li', { text: s }))));
 
   box.replaceChildren(nextCard, kpis, map, el('div', { class: 'ins-two' }, topics, followCard), questions,
-    commitList.length ? el('div', { class: 'ins-two' }, commitCard, groups) : groups, recallCard);
+    commitList.length ? el('div', { class: 'ins-two' }, commitCard, groups) : groups, recallCard, day30Card);
+}
+
+// Share of planned activities marked "Not yet" (week + month + quarter together)
+function notYetPct(cmp) {
+  let all = 0, not = 0;
+  Object.values(cmp.activities).forEach(a => { all += a.done + a.partly + a.not; not += a.not; });
+  return all ? Math.round(not * 100 / all) : 0;
+}
+
+// "30 days later": same people on day 1 and day 30
+function followupCard(cmp) {
+  const card = el('div', { class: 'ins-card' }, el('h3', { text: '30 days later' }));
+  if (!cmp.back) {
+    card.append(el('p', { class: 'text-muted', text: 'Nobody has done the 30-day follow-up yet. Switch on "30-day follow-up" in Quizzes and share its link about 30 days after the training.' }));
+    return card;
+  }
+  const actRow = (label, a) => {
+    const n = a.done + a.partly + a.not;
+    return el('li', { text: label + ': ' + (n ? a.done + ' done, ' + a.partly + ' partly, ' + a.not + ' not yet' : 'no plans') });
+  };
+  card.append(
+    el('p', { text: cmp.back + ' of ' + cmp.people + ' people came back.' }),
+    el('p', { text: 'Average score (same people): training day ' + cmp.day1Avg + '% → day 30 ' + cmp.day30Avg + '%.' }),
+    el('p', { text: cmp.recallN ? 'Topics named from memory (' + cmp.recallN + ' people with all skills matched): ' + cmp.recall1Avg + ' → ' + cmp.recall30Avg + '.'
+      : 'Match day-30 skills to topics to compare what people remember.' }),
+    el('ul', {}, actRow('Next-week plan', cmp.activities.week), actRow('Next-month plan', cmp.activities.month), actRow('3-month plan', cmp.activities.quarter)));
+  return card;
 }

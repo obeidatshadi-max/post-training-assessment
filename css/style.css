@@ -1289,3 +1289,4 @@ tr:hover td {
 #sGuide > .btn { margin-bottom: 12px; }
 .match-person { border-top: 1px solid var(--border); padding: 10px 0; }
 .match-name { font-weight: 700; margin-bottom: 6px; }
+.item-followup { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }

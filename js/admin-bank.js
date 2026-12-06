@@ -236,6 +236,10 @@ function sessionLink(s) {
   return s.is_default ? SITE_URL : SITE_URL + '?s=' + encodeURIComponent(s.slug);
 }
 
+function followLink(s) {
+  return SITE_URL + 'follow.html' + (s.is_default ? '' : '?s=' + encodeURIComponent(s.slug));
+}
+
 function liveCount(s) {
   return (s.question_ids || []).filter(id => BANK.some(q => q.id === id && !q.archived)).length;
 }
@@ -255,7 +259,8 @@ function renderChecklist() {
       step('Before:', 'create a quiz (+ New quiz), add questions from the question bank. Keep it Closed.'),
       step('During the workshop:', 'press ▶ Live game and show it on the projector. People join with the QR code. No scores are saved.'),
       step('End of training:', 'switch the quiz to Open and show its QR (or send Copy link). People fill in the journal, then the quiz.'),
-      step('After:', 'switch it back to Closed. In Insights, read "What to do next" and match journal skills. Results → Export CSV for a file.'))));
+      step('After:', 'switch it back to Closed. In Insights, read "What to do next" and match journal skills. Results → Export CSV for a file.'),
+      step('After about 30 days:', 'tick "30-day follow-up" on the quiz and send its link (Copy follow-up link). People find their answers with their mobile or email and first name. Untick it when done.'))));
 }
 
 function renderSessions() {
@@ -274,6 +279,12 @@ function renderSessions() {
       el('span', { class: 'toggle-slider' }));
     const copyBtn = el('button', { class: 'btn btn-outline btn-sm', text: 'Copy link' });
     copyBtn.addEventListener('click', () => copyText(link, copyBtn));
+    const back = (typeof allSubmissions !== 'undefined' ? allSubmissions : []).filter(r => r.session_id === s.id && r.followup).length;
+    const fuToggle = el('label', { class: 'check-label', title: 'Opens follow.html for this quiz (about 30 days after the training)' },
+      el('input', { type: 'checkbox', checked: !!s.followup_open, onchange: e => setSessionFollowup(s, e.target.checked, e.target) }),
+      ' 30-day follow-up');
+    const fuCopy = el('button', { class: 'btn btn-outline btn-sm', text: 'Copy follow-up link' });
+    fuCopy.addEventListener('click', () => copyText(followLink(s), fuCopy));
 
     return el('div', { class: 'item-card' + (s.active ? '' : ' archived') },
       el('div', { class: 'item-main' },
@@ -282,7 +293,7 @@ function renderSessions() {
           el('span', { class: 'badge ' + (s.active ? 'badge-green' : 'badge-red'), text: s.active ? 'Open' : 'Closed' }),
           s.session_date ? el('span', { class: 'item-sub', text: new Date(s.session_date).toLocaleDateString('en-GB') }) : null),
         el('div', { class: 'item-title', text: s.name }),
-        el('div', { class: 'item-sub', text: n + ' questions · ' + takers + ' submissions' }),
+        el('div', { class: 'item-sub', text: n + ' questions · ' + takers + ' submissions' + (s.followup_open || back ? ' · ' + back + ' back at 30 days' : '') }),
         el('a', { class: 'item-link', href: link, target: '_blank', rel: 'noopener', text: link })),
       el('div', { class: 'item-actions' },
         activeToggle,
@@ -291,7 +302,12 @@ function renderSessions() {
           href: 'qr.html?' + (s.is_default ? '' : 's=' + encodeURIComponent(s.slug) + '&') + 'name=' + encodeURIComponent(s.name), text: 'QR' }),
         el('button', { class: 'btn btn-outline btn-sm', text: '🏆 Top 3', onclick: () => openTop3(s) }),
         el('button', { class: 'btn btn-outline btn-sm', text: '▶ Live game', onclick: () => openLiveStart(s) }),
-        el('button', { class: 'btn btn-outline btn-sm', text: 'Edit', onclick: () => openSessionEditor(s) })));
+        el('button', { class: 'btn btn-outline btn-sm', text: 'Edit', onclick: () => openSessionEditor(s) })),
+      el('div', { class: 'item-actions item-followup' },
+        fuToggle,
+        s.followup_open ? fuCopy : null,
+        s.followup_open ? el('a', { class: 'btn btn-outline btn-sm', target: '_blank', rel: 'noopener',
+          href: 'qr.html?page=follow&' + (s.is_default ? '' : 's=' + encodeURIComponent(s.slug) + '&') + 'name=' + encodeURIComponent(s.name + ' · 30 days later'), text: 'Follow-up QR' }) : null));
   }));
 }
 
@@ -355,6 +371,13 @@ function copyText(text, btn) {
     const ta = el('textarea', { style: 'position:fixed;opacity:0' }); ta.value = text;
     document.body.append(ta); ta.select(); document.execCommand('copy'); ta.remove(); done();
   });
+}
+
+async function setSessionFollowup(s, open, input) {
+  const { error } = await db.from('pta_sessions').update({ followup_open: open }).eq('id', s.id);
+  if (error) { input.checked = !open; return showBankError(error.message); }
+  s.followup_open = open;
+  renderSessions();
 }
 
 async function setSessionActive(s, active, input) {

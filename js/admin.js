@@ -68,6 +68,10 @@ async function loadSubmissions() {
     return;
   }
   allSubmissions = data || [];
+  // 30-day follow-ups (table exists once sql/2026-12-11-followup.sql has run)
+  const fu = await db.from('pta_followups').select('*');
+  const bySub = new Map((fu.data || []).map(f => [f.submission_id, f]));
+  allSubmissions.forEach(r => { r.followup = bySub.get(r.id) || null; });
   updateStats(allSubmissions);
   applyFilters();
   renderSessions(); // refresh submission counts per session
@@ -157,6 +161,13 @@ function renderTable(rows) {
     const recallTd = document.createElement('td');
     recallTd.textContent = recallLabel(r);
     tr.appendChild(recallTd);
+    const day30Td = document.createElement('td');
+    day30Td.textContent = r.followup ? r.followup.score_pct + '%' : '—';
+    const changeTd = document.createElement('td');
+    changeTd.textContent = changeLabel(r);
+    if (r.followup) changeTd.style.color = r.followup.score_pct >= r.score_pct ? '#16A34A' : '#DC2626';
+    tr.appendChild(day30Td);
+    tr.appendChild(changeTd);
     tr.appendChild(autoTd);
     tr.appendChild(trainerTd);
     tr.appendChild(dateTd);
@@ -171,7 +182,8 @@ function exportCSV() {
     'Role', 'Experience', 'Region', 'Useful (1-5)', 'Confident to apply (1-5)', 'Will apply first',
     'Mastered', 'Right but unsure', 'Knows the gap', 'Misconceptions',
     'Open Q1', 'Open Q2', 'Open Q3', 'Notes',
-    'Goal', 'Skill 1', 'Skill 2', 'Skill 3', 'Tag 1', 'Tag 2', 'Tag 3', 'Recall', 'Next quarter', 'Next month', 'Next week'];
+    'Goal', 'Skill 1', 'Skill 2', 'Skill 3', 'Tag 1', 'Tag 2', 'Tag 3', 'Recall', 'Next quarter', 'Next month', 'Next week',
+    'Day 30 score%', 'Change', 'Day 30 skills', 'Day 30 recall', 'Week plan', 'Month plan', 'Quarter plan', 'Day 30 note'];
   const rows = filtered.map(r => [
     r.name,
     r.company,
@@ -195,7 +207,8 @@ function exportCSV() {
     r.open_q2,
     r.open_q3,
     r.trainer_notes,
-    ...journalCsv(r)
+    ...journalCsv(r),
+    ...followupCsv(r)
   ]);
   downloadCSV('assessment-results', headers, rows);
 }
@@ -375,6 +388,64 @@ function renderJournalPanel(row) {
       ? (score === null ? 'Recall: match every skill to score it' : 'Recall: ' + recallLabel(row) + ' of the workshop named from memory')
       : '' }),
     text('Next quarter', j.quarter), text('Next month', j.month), text('Next week', j.week));
+  renderFollowupPanel(row);
+}
+
+const ACT_LABEL = { done: 'Done', partly: 'Partly', not: 'Not yet' };
+
+// "30 days later" in the side panel: skills (with topic dropdowns), plan marks, note, score
+function renderFollowupPanel(row) {
+  const box = document.getElementById('panelFollowup');
+  if (!box) return;
+  const f = row.followup;
+  if (!f) { box.replaceChildren(el('p', { class: 'text-muted', text: 'Not back yet for the 30-day follow-up.' })); return; }
+  const j = row.journal || {};
+  const acts = f.activities || {};
+  const line = (label, value) => el('div', { class: 'journal-item' },
+    el('div', { class: 'journal-label', text: label }), el('div', { dir: 'auto', class: 'journal-text', text: value || '—' }));
+  box.replaceChildren(
+    line('Score', 'Training day ' + row.score_pct + '% → day 30 ' + f.score_pct + '% (' + changeLabel(row) + ')'),
+    el('div', { class: 'journal-item' }, el('div', { class: 'journal-label', text: 'Skills remembered after 30 days' }),
+      ...(f.skills || []).map((s, i) => el('div', { class: 'journal-skill-row' },
+        el('div', { dir: 'auto', class: 'journal-text', text: (i + 1) + '. ' + s }), followupTagSelect(row, i)))),
+    ...['week', 'month', 'quarter'].filter(k => j[k]).map(k =>
+      line({ week: 'Next week', month: 'Next month', quarter: 'Next quarter' }[k] + ': ' + j[k], ACT_LABEL[acts[k]] || '—')),
+    line('What helped or got in the way', f.note));
+}
+
+// Same dropdown as day 1, saved on the follow-up row
+function followupTagSelect(row, i) {
+  const f = row.followup;
+  const proxy = f._tagRow || (f._tagRow = { id: f.id, journal_tags: f.skill_tags || {} });
+  const topics = rowTopics(row);
+  const current = (f.skill_tags || {})[i] || '';
+  const options = ['', ...topics];
+  if (current && current !== 'none' && !topics.includes(current)) options.push(current);
+  const sel = el('select', { class: 'journal-tag', 'aria-label': 'Workshop topic for day-30 skill ' + (i + 1) },
+    ...options.map(v => el('option', { value: v, text: v || '— match to topic —' })),
+    el('option', { value: 'none', text: 'Not a workshop skill' }));
+  sel.value = current;
+  sel.addEventListener('change', async () => {
+    try {
+      await queueTagSave(proxy, i, sel.value, async (id, tags) => {
+        const { error } = await db.from('pta_followups').update({ skill_tags: tags }).eq('id', id);
+        if (error) throw error;
+      });
+      f.skill_tags = proxy.journal_tags;
+    } catch (e) { console.error('Day-30 tag save failed:', e.message); }
+    applyFilters();
+    renderInsights();
+  });
+  return sel;
+}
+
+function followupCsv(r) {
+  const f = r.followup;
+  if (!f) return ['', '', '', '', '', '', '', ''];
+  const a = f.activities || {};
+  const rec = followupRecall(r);
+  return [f.score_pct, changeLabel(r), (f.skills || []).join(' | '), rec === null ? '' : rec,
+    ACT_LABEL[a.week] || '', ACT_LABEL[a.month] || '', ACT_LABEL[a.quarter] || '', f.note];
 }
 
 // Dropdown that matches one journal skill to a workshop topic; saves on change
@@ -393,14 +464,16 @@ function tagSelect(row, i) {
 
 // Everyone of one quiz in one list: match all journal skills without opening people one by one
 function openMatchSkills(sessionId) {
-  const rows = journalSkillRows(allSubmissions.filter(r => r.session_id === sessionId))
+  const rows = allSubmissions.filter(r => r.session_id === sessionId && (journalSkills(r).length || (r.followup && (r.followup.skills || []).length)))
     .sort((a, b) => (recallScore(a) === null ? 0 : 1) - (recallScore(b) === null ? 0 : 1));   // not matched first
   const body = el('div', {},
     el('p', { class: 'text-muted', text: 'Match each skill people wrote from memory to a workshop topic, or "Not a workshop skill". Each change is saved straight away.' }),
     ...rows.map(r => el('div', { class: 'match-person' },
       el('div', { class: 'match-name' }, el('bdi', { text: r.name }), el('span', { class: 'text-muted', text: ' · ' + (r.company || '') })),
       ...journalSkills(r).map((s, i) => el('div', { class: 'journal-skill-row' },
-        el('div', { dir: 'auto', class: 'journal-text', text: s }), tagSelect(r, i))))));
+        el('div', { dir: 'auto', class: 'journal-text', text: s }), tagSelect(r, i))),
+      ...((r.followup && r.followup.skills) || []).map((s, i) => el('div', { class: 'journal-skill-row' },
+        el('div', { dir: 'auto', class: 'journal-text', text: '30 days: ' + s }), followupTagSelect(r, i))))));
   openEditor('Match journal skills to topics', body, async () => null);
   document.getElementById('editSave').textContent = 'Done';
 }
