@@ -22,7 +22,35 @@ const I18N = {
     questionOf: 'Question {n} of {total}',
     nextBtn: 'Next',
     prevBtn: 'Back',
-    openTitle: 'Open Questions',
+    openTitle: 'Your Feedback',
+    aboutTitle: 'About you (optional)',
+    roleLabel: 'Role',
+    yearsLabel: 'Years of experience',
+    regionLabel: 'Region',
+    selectOne: '— Select —',
+    role_rep: 'Medical representative',
+    role_senior: 'Senior rep / Product specialist',
+    role_kam: 'Key account manager',
+    role_manager: 'Supervisor / Manager',
+    role_other: 'Other',
+    years_lt1: 'Less than 1 year',
+    'years_1-3': '1–3 years',
+    'years_3-5': '3–5 years',
+    'years_5-10': '5–10 years',
+    years_10p: 'More than 10 years',
+    confLabel: 'How sure are you of your answer?',
+    conf_sure: 'Sure',
+    conf_think: 'I think so',
+    conf_guess: 'Guessing',
+    rateRelevance: 'How useful is this session for your daily work?',
+    rateApply: 'How confident are you to apply it in your next visits?',
+    scaleLow: 'Not at all',
+    scaleHigh: 'Very much',
+    ratingsRequired: 'Please answer both rating questions (1–5) before submitting.',
+    commitLabel: 'Which skill will you apply first this week?',
+    commitOther: 'Something else',
+    sureWrongTag: 'You were sure — review this one',
+    guessRightTag: 'Correct, but you were guessing',
     openQ1: 'What was the most interesting topic in the workshop?',
     openQ2: 'What topics would you like to learn more about in the future?',
     openQ3: 'What problems or obstacles prevent you from being successful in your career?',
@@ -68,7 +96,35 @@ const I18N = {
     questionOf: 'سؤال {n} من {total}',
     nextBtn: 'التالي',
     prevBtn: 'السابق',
-    openTitle: 'أسئلة مفتوحة',
+    openTitle: 'ملاحظاتك',
+    aboutTitle: 'عنك (اختياري)',
+    roleLabel: 'الوظيفة',
+    yearsLabel: 'سنوات الخبرة',
+    regionLabel: 'المنطقة',
+    selectOne: '— اختر —',
+    role_rep: 'مندوب طبي',
+    role_senior: 'مندوب أول / أخصائي منتج',
+    role_kam: 'مدير حسابات رئيسية',
+    role_manager: 'مشرف / مدير',
+    role_other: 'أخرى',
+    years_lt1: 'أقل من سنة',
+    'years_1-3': '1–3 سنوات',
+    'years_3-5': '3–5 سنوات',
+    'years_5-10': '5–10 سنوات',
+    years_10p: 'أكثر من 10 سنوات',
+    confLabel: 'ما مدى تأكدك من إجابتك؟',
+    conf_sure: 'متأكد',
+    conf_think: 'أعتقد ذلك',
+    conf_guess: 'أخمّن',
+    rateRelevance: 'ما مدى فائدة هذه الجلسة لعملك اليومي؟',
+    rateApply: 'ما مدى ثقتك بتطبيقها في زياراتك القادمة؟',
+    scaleLow: 'لا على الإطلاق',
+    scaleHigh: 'كثيراً جداً',
+    ratingsRequired: 'يرجى الإجابة على سؤالي التقييم (1–5) قبل الإرسال.',
+    commitLabel: 'ما المهارة التي ستطبقها أولاً هذا الأسبوع؟',
+    commitOther: 'شيء آخر',
+    sureWrongTag: 'كنت متأكداً — راجع هذا السؤال',
+    guessRightTag: 'إجابة صحيحة لكنك كنت تخمّن',
     openQ1: 'ما الموضوع الأكثر إثارة للاهتمام في ورشة العمل؟',
     openQ2: 'ما الموضوعات التي تريد تعلمها في المستقبل؟',
     openQ3: 'ما المشكلات أو العقبات التي تمنعك من النجاح في مسيرتك المهنية؟',
@@ -92,6 +148,28 @@ const I18N = {
     closedMsg: 'رابط هذا التقييم مغلق أو غير صحيح. يرجى طلب الرابط الصحيح من المدرب.'
   }
 };
+
+// Iraq regions for the optional profile (stored as code)
+const REGIONS = [
+  ['baghdad', 'Baghdad', 'بغداد'], ['basra', 'Basra', 'البصرة'], ['erbil', 'Erbil', 'أربيل'],
+  ['sulaymaniyah', 'Sulaymaniyah', 'السليمانية'], ['duhok', 'Duhok', 'دهوك'], ['kirkuk', 'Kirkuk', 'كركوك'],
+  ['nineveh', 'Nineveh (Mosul)', 'نينوى (الموصل)'], ['najaf', 'Najaf', 'النجف'], ['karbala', 'Karbala', 'كربلاء'],
+  ['babil', 'Babil', 'بابل'], ['anbar', 'Anbar', 'الأنبار'], ['diyala', 'Diyala', 'ديالى'], ['wasit', 'Wasit', 'واسط'],
+  ['dhi_qar', 'Dhi Qar', 'ذي قار'], ['maysan', 'Maysan', 'ميسان'], ['muthanna', 'Muthanna', 'المثنى'],
+  ['qadisiyah', 'Qadisiyah (Diwaniyah)', 'القادسية (الديوانية)'], ['salahuddin', 'Salahuddin', 'صلاح الدين'],
+  ['outside', 'Outside Iraq', 'خارج العراق']
+];
+const ROLES = ['rep', 'senior', 'kam', 'manager', 'other'];
+const YEARS = ['lt1', '1-3', '3-5', '5-10', '10p'];
+
+// Arabic names for question topics (topics are stored in English)
+const TOPIC_AR = {
+  'Selling & Partnership': 'البيع والشراكة', 'Planning & Objectives': 'التخطيط والأهداف',
+  'Communication': 'التواصل', 'Objection Handling': 'التعامل مع الاعتراضات', 'Social Styles': 'الأنماط الاجتماعية',
+  '3P Model': 'نموذج 3P', 'Call Management': 'إدارة الزيارة', 'Closing & Commitment': 'الإغلاق والالتزام',
+  'Sales Psychology': 'علم نفس البيع', 'General': 'عام'
+};
+function topicLabel(topic, lang) { return lang === 'ar' ? (TOPIC_AR[topic] || topic) : topic; }
 
 function t(key, lang, vars = {}) {
   let str = (I18N[lang] || I18N.en)[key] || key;

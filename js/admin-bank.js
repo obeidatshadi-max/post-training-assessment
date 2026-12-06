@@ -355,6 +355,12 @@ function openSessionEditor(s) {
   const dateIn = el('input', { type: 'date', value: s && s.session_date ? s.session_date : '' });
   const slugIn = el('input', { type: 'text', value: s ? s.slug : '', placeholder: 'auto from name', dir: 'ltr' });
   const activeIn = el('input', { type: 'checkbox', checked: s ? s.active : true });
+  // Up to 3 open questions for this session; all blank = the default three
+  const openNow = s && Array.isArray(s.open_questions) ? s.open_questions : [];
+  const openIns = [0, 1, 2].map(i => ({
+    en: el('input', { type: 'text', value: (openNow[i] || {}).en || '', placeholder: 'Question ' + (i + 1) + ' (English)' }),
+    ar: el('input', { type: 'text', value: (openNow[i] || {}).ar || '', placeholder: 'السؤال ' + (i + 1) + ' (عربي)', dir: 'rtl' })
+  }));
   let slugTouched = !!s;
   slugIn.addEventListener('input', () => { slugTouched = true; });
   nameIn.addEventListener('input', () => { if (!slugTouched) slugIn.value = slugify(nameIn.value); });
@@ -403,6 +409,10 @@ function openSessionEditor(s) {
       ? 'Default session — also opens from the plain link without a code.'
       : 'Letters, numbers and dashes. Changing it breaks links/QR codes already shared.'),
     el('label', { class: 'check-label' }, activeIn, ' Open (participants can submit)'),
+    el('div', { class: 'form-group mt-16' },
+      el('label', { text: 'Open questions for this session (optional)' }),
+      el('small', { class: 'text-muted', text: 'Leave all blank to use the default three questions.' }),
+      ...openIns.map(o => el('div', { class: 'open-q-pair' }, o.en, o.ar))),
     el('div', { class: 'form-group mt-16' }, countLabel, selectedBox),
     el('div', { class: 'form-group' },
       el('label', { text: 'Add from question bank' }),
@@ -416,7 +426,11 @@ function openSessionEditor(s) {
       session_date: dateIn.value || null,
       slug: (slugIn.value.trim() || slugify(nameIn.value)).toLowerCase(),
       active: activeIn.checked,
-      question_ids: selected
+      question_ids: selected,
+      open_questions: (() => {
+        const list = openIns.map(o => ({ en: o.en.value.trim(), ar: o.ar.value.trim() })).filter(o => o.en || o.ar);
+        return list.length ? list : null;
+      })()
     };
     if (!record.name) return 'Please give the session a name.';
     if (!/^[a-z0-9][a-z0-9-]{1,39}$/.test(record.slug)) return 'Link code: 2–40 characters, lowercase letters, numbers and dashes only.';

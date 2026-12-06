@@ -41,6 +41,7 @@
 
     <nav class="admin-tabs" role="tablist">
       <button class="admin-tab active" data-tab="tabResults" onclick="showTab('tabResults')">Results</button>
+      <button class="admin-tab" data-tab="tabInsights" onclick="showTab('tabInsights'); renderInsights()">Insights</button>
       <button class="admin-tab" data-tab="tabQuestions" onclick="showTab('tabQuestions')">Questions</button>
       <button class="admin-tab" data-tab="tabSessions" onclick="showTab('tabSessions')">Sessions</button>
     </nav>
@@ -113,6 +114,15 @@
       </div>
      </section>
 
+     <!-- Insights: understanding per session -->
+     <section class="tab-section" id="tabInsights">
+      <div class="filter-bar">
+        <label for="insSession" style="font-size:.85rem;font-weight:600">Session</label>
+        <select id="insSession" onchange="renderInsights()"></select>
+      </div>
+      <div id="insBody"></div>
+     </section>
+
      <!-- Question bank -->
      <section class="tab-section" id="tabQuestions">
       <div class="filter-bar">
@@ -160,6 +170,10 @@
         <div id="panelAnswers"></div>
       </div>
       <div class="panel-section">
+        <h3>Feedback</h3>
+        <div id="panelFeedback"></div>
+      </div>
+      <div class="panel-section">
         <h3>Open Questions</h3>
         <div id="panelOpen"></div>
       </div>
@@ -200,7 +214,9 @@
 
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-config.js"></script>
+  <script src="js/i18n.js"></script>
   <script src="js/admin-bank.js"></script>
+  <script src="js/admin-insights.js"></script>
   <script src="js/admin.js"></script>
 </body>
 </html>
