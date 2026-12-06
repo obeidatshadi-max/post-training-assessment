@@ -153,6 +153,7 @@ function openEditor(title, body, onSave) {
   const err = document.getElementById('editError');
   err.textContent = ''; err.classList.remove('visible');
   const save = document.getElementById('editSave');
+  save.textContent = 'Save';
   save.disabled = false;
   save.onclick = async () => {
     err.classList.remove('visible');
@@ -239,7 +240,26 @@ function liveCount(s) {
   return (s.question_ids || []).filter(id => BANK.some(q => q.id === id && !q.archived)).length;
 }
 
+// Workshop-day checklist at the top of the Quizzes tab (can be hidden; "Show the workshop steps" brings it back)
+function renderChecklist() {
+  const box = document.getElementById('sGuide');
+  if (!box) return;
+  const hidden = localStorage.getItem('pta_hide_guide') === '1';
+  const toggle = el('button', { class: 'btn btn-outline btn-sm', style: 'width:auto', text: hidden ? 'Show the workshop steps' : 'Hide',
+    onclick: () => { localStorage.setItem('pta_hide_guide', hidden ? '0' : '1'); renderChecklist(); } });
+  if (hidden) return box.replaceChildren(toggle);
+  const step = (title, text) => el('li', {}, el('strong', { text: title + ' ' }), el('span', { text }));
+  box.replaceChildren(el('div', { class: 'guide-card' },
+    el('div', { class: 'guide-head' }, el('h3', { text: 'Workshop day: what to do' }), toggle),
+    el('ol', {},
+      step('Before:', 'create a quiz (+ New quiz), add questions from the question bank. Keep it Closed.'),
+      step('During the workshop:', 'press ▶ Live game and show it on the projector. People join with the QR code. No scores are saved.'),
+      step('End of training:', 'switch the quiz to Open and show its QR (or send Copy link). People fill in the journal, then the quiz.'),
+      step('After:', 'switch it back to Closed. In Insights, read "What to do next" and match journal skills. Results → Export CSV for a file.'))));
+}
+
 function renderSessions() {
+  renderChecklist();
   const list = document.getElementById('sList');
   if (!SESSIONS.length) {
     list.replaceChildren(el('div', { class: 'empty-note', text: 'No quizzes yet.' }));
@@ -355,7 +375,7 @@ function openSessionEditor(s) {
   const nameIn = el('input', { type: 'text', value: s ? s.name : '', placeholder: 'e.g. Objection Handling — Baghdad, Jan 2027' });
   const dateIn = el('input', { type: 'date', value: s && s.session_date ? s.session_date : '' });
   const slugIn = el('input', { type: 'text', value: s ? s.slug : '', placeholder: 'auto from name', dir: 'ltr' });
-  const activeIn = el('input', { type: 'checkbox', checked: s ? s.active : true });
+  const activeIn = el('input', { type: 'checkbox', checked: s ? s.active : false });   // new quiz starts closed: open it at the end of training
   // Up to 3 open questions for this session; all blank = the default three
   const openNow = s && Array.isArray(s.open_questions) ? s.open_questions : [];
   const openIns = [0, 1, 2].map(i => ({
@@ -373,7 +393,7 @@ function openSessionEditor(s) {
 
   function renderPicker() {
     document.getElementById('editError').classList.remove('visible');
-    countLabel.textContent = 'Questions in this session (' + selected.length + ') — in quiz order';
+    countLabel.textContent = 'Questions in this quiz (' + selected.length + '), in order';
     selectedBox.replaceChildren(...(selected.length ? selected.map((id, i) => {
       const q = BANK.find(x => x.id === id);
       const gone = !q || q.archived;
@@ -404,14 +424,14 @@ function openSessionEditor(s) {
   topicSel.addEventListener('change', renderPicker);
 
   const body = el('div', {},
-    field('Session name', nameIn, 'Shown to participants at the top of the quiz.'),
+    field('Quiz name', nameIn, 'Shown to participants at the top of the quiz.'),
     field('Date', dateIn),
     field('Link code', slugIn, s && s.is_default
-      ? 'Default session — also opens from the plain link without a code.'
+      ? 'Default quiz: also opens from the plain link without a code.'
       : 'Letters, numbers and dashes. Changing it breaks links/QR codes already shared.'),
-    el('label', { class: 'check-label' }, activeIn, ' Open (participants can submit)'),
+    el('label', { class: 'check-label' }, activeIn, ' Open: participants can send answers (open it at the end of training)'),
     el('div', { class: 'form-group mt-16' },
-      el('label', { text: 'Open questions for this session (optional)' }),
+      el('label', { text: 'Written questions for this quiz (optional)' }),
       el('small', { class: 'text-muted', text: 'Leave all blank to use the default three questions.' }),
       ...openIns.map(o => el('div', { class: 'open-q-pair' }, o.en, o.ar))),
     el('div', { class: 'form-group mt-16' }, countLabel, selectedBox),

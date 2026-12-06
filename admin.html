@@ -65,7 +65,7 @@
         </div>
         <div class="stat-card">
           <div class="stat-num" id="statTrainerFlag">—</div>
-          <div class="stat-label" title="People you marked in the side panel">Marked by you</div>
+          <div class="stat-label" title="People you marked for follow-up in the side panel">Marked for follow-up</div>
         </div>
       </div>
 
@@ -79,15 +79,13 @@
           <option value="all">All quizzes</option>
         </select>
         <select id="filterScore" onchange="applyFilters()">
-          <option value="all">All Scores</option>
+          <option value="all">All scores</option>
           <option value="pass">70% or more</option>
           <option value="fail">Below 70%</option>
         </select>
         <select id="filterFlag" onchange="applyFilters()">
           <option value="all">All people</option>
-          <option value="auto">Scored 70%+</option>
-          <option value="trainer">Marked by you</option>
-          <option value="either">Scored 70%+ or marked</option>
+          <option value="trainer">Marked for follow-up</option>
         </select>
         <select id="groupBy" onchange="onGroupByChange()">
           <option value="none">No grouping</option>
@@ -113,7 +111,7 @@
               <th>Score</th>
               <th title="Workshop topics this person named from memory in the journal (you match them in the side panel)">Recall ⓘ</th>
               <th title="Scored 70% or more">70%+</th>
-              <th title="People you marked in the side panel">Marked</th>
+              <th title="People you marked for follow-up in the side panel">Follow up</th>
               <th>Date</th>
             </tr>
           </thead>
@@ -138,11 +136,11 @@
      <section class="tab-section" id="tabQuestions">
       <div class="filter-bar">
         <select id="qTopicFilter" onchange="renderQuestions()">
-          <option value="all">All Topics</option>
+          <option value="all">All topics</option>
         </select>
-        <input type="text" id="qSearch" placeholder="Search questions..." oninput="renderQuestions()" />
+        <input type="text" id="qSearch" placeholder="Search questions…" oninput="renderQuestions()" />
         <label class="check-label"><input type="checkbox" id="qShowRemoved" onchange="renderQuestions()" /> Show removed</label>
-        <button class="btn btn-primary btn-sm export-btn" onclick="openQuestionEditor(null)">+ Add Question</button>
+        <button class="btn btn-primary btn-sm export-btn" onclick="openQuestionEditor(null)">+ Add question</button>
       </div>
       <div class="bank-error error-msg" id="bankError"></div>
       <div id="qList" class="item-list"></div>
@@ -151,9 +149,10 @@
      <!-- Sessions -->
      <section class="tab-section" id="tabSessions">
       <div class="filter-bar">
-        <p class="text-muted" style="font-size:.85rem">Each quiz has its own link and QR code for the end of training. Use <b>▶ Live game</b> to play it on the projector during the workshop (no scores are saved).</p>
+        <p class="text-muted" style="font-size:.85rem">Each quiz has its own link and QR code for the end of training, and a <b>▶ Live game</b> for the projector during the workshop.</p>
         <button class="btn btn-primary btn-sm export-btn" onclick="openSessionEditor(null)">+ New quiz</button>
       </div>
+      <div id="sGuide"></div>
       <div id="sList" class="item-list"></div>
      </section>
 
@@ -199,12 +198,12 @@
             <input type="checkbox" id="panelTrainerFlag" onchange="saveTrainerFlag()" />
             <span class="toggle-slider"></span>
           </label>
-          <span>Mark this person</span>
+          <span>Mark for follow-up</span>
         </div>
-        <textarea class="notes-textarea" id="panelNotes" placeholder="Add notes about this candidate..."></textarea>
+        <textarea class="notes-textarea" id="panelNotes" placeholder="Notes about this person…"></textarea>
         <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-          <button class="btn btn-primary btn-sm" style="width:auto" onclick="saveNotes()">Save Notes</button>
-          <button class="btn btn-outline btn-sm" style="width:auto" onclick="copyContact()">📋 Copy Contact</button>
+          <button class="btn btn-primary btn-sm" style="width:auto" onclick="saveNotes()">Save notes</button>
+          <button class="btn btn-outline btn-sm" style="width:auto" onclick="copyContact()">📋 Copy contact</button>
         </div>
       </div>
     </div>
@@ -231,6 +230,7 @@
   <script src="js/supabase-config.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/admin-bank.js"></script>
+  <script src="js/insights-next.js"></script>
   <script src="js/admin-insights.js"></script>
   <script src="js/journal.js"></script>
   <script src="js/admin-groups.js"></script>

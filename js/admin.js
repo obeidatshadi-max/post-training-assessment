@@ -141,7 +141,7 @@ function renderTable(rows) {
     scoreTd.appendChild(badge);
     const autoTd = document.createElement('td');
     autoTd.textContent = r.auto_flagged ? '✓' : '—';
-    if (r.auto_flagged) autoTd.style.color = '#DC2626';
+    if (r.auto_flagged) autoTd.style.color = '#16A34A';   // green = good score (red would read as a problem)
     const trainerTd = document.createElement('td');
     trainerTd.textContent = r.trainer_flagged ? '⚑' : '—';
     if (r.trainer_flagged) trainerTd.style.color = '#D97706';
@@ -364,17 +364,8 @@ function renderJournalPanel(row) {
   const text = (label, value) => el('div', { class: 'journal-item' },
     el('div', { class: 'journal-label', text: label }), el('div', { dir: 'auto', class: 'journal-text', text: value || '—' }));
 
-  const skillRows = skills.map((s, i) => {
-    const current = tags[i] || '';
-    const options = ['', ...topics];
-    if (current && current !== 'none' && !topics.includes(current)) options.push(current); // re-tagged topic: keep it visible
-    const sel = el('select', { class: 'journal-tag', 'aria-label': 'Workshop topic for skill ' + (i + 1) },
-      ...options.map(v => el('option', { value: v, text: v || '— match to topic —' })),
-      el('option', { value: 'none', text: 'Not a workshop skill' }));
-    sel.value = current;
-    sel.addEventListener('change', () => saveJournalTag(row, i, sel.value));
-    return el('div', { class: 'journal-skill-row' }, el('div', { dir: 'auto', class: 'journal-text', text: (i + 1) + '. ' + s }), sel);
-  });
+  const skillRows = skills.map((s, i) =>
+    el('div', { class: 'journal-skill-row' }, el('div', { dir: 'auto', class: 'journal-text', text: (i + 1) + '. ' + s }), tagSelect(row, i)));
 
   const score = recallScore(row);
   box.replaceChildren(
@@ -384,6 +375,34 @@ function renderJournalPanel(row) {
       ? (score === null ? 'Recall: match every skill to score it' : 'Recall: ' + recallLabel(row) + ' of the workshop named from memory')
       : '' }),
     text('Next quarter', j.quarter), text('Next month', j.month), text('Next week', j.week));
+}
+
+// Dropdown that matches one journal skill to a workshop topic; saves on change
+function tagSelect(row, i) {
+  const topics = rowTopics(row);
+  const current = (row.journal_tags || {})[i] || '';
+  const options = ['', ...topics];
+  if (current && current !== 'none' && !topics.includes(current)) options.push(current); // re-tagged topic: keep it visible
+  const sel = el('select', { class: 'journal-tag', 'aria-label': 'Workshop topic for skill ' + (i + 1) },
+    ...options.map(v => el('option', { value: v, text: v || '— match to topic —' })),
+    el('option', { value: 'none', text: 'Not a workshop skill' }));
+  sel.value = current;
+  sel.addEventListener('change', () => saveJournalTag(row, i, sel.value));
+  return sel;
+}
+
+// Everyone of one quiz in one list: match all journal skills without opening people one by one
+function openMatchSkills(sessionId) {
+  const rows = journalSkillRows(allSubmissions.filter(r => r.session_id === sessionId))
+    .sort((a, b) => (recallScore(a) === null ? 0 : 1) - (recallScore(b) === null ? 0 : 1));   // not matched first
+  const body = el('div', {},
+    el('p', { class: 'text-muted', text: 'Match each skill people wrote from memory to a workshop topic, or "Not a workshop skill". Each change is saved straight away.' }),
+    ...rows.map(r => el('div', { class: 'match-person' },
+      el('div', { class: 'match-name' }, el('bdi', { text: r.name }), el('span', { class: 'text-muted', text: ' · ' + (r.company || '') })),
+      ...journalSkills(r).map((s, i) => el('div', { class: 'journal-skill-row' },
+        el('div', { dir: 'auto', class: 'journal-text', text: s }), tagSelect(r, i))))));
+  openEditor('Match journal skills to topics', body, async () => null);
+  document.getElementById('editSave').textContent = 'Done';
 }
 
 async function saveJournalTag(row, index, value) {

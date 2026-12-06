@@ -5,10 +5,10 @@
 
 // Each answer falls in one of four groups, from right/wrong × how sure the person was.
 const GROUPS = [
-  { key: 'mastered',      label: 'Mastered',          hint: 'Right and sure',            color: '#0E7490' },
-  { key: 'unsure',        label: 'Right but unsure',  hint: 'Right, but thought or guessed', color: '#67E8F9' },
-  { key: 'gap',           label: 'Knows the gap',     hint: 'Wrong, and not sure',       color: '#C4B5FD' },
-  { key: 'misconception', label: 'Misconception',     hint: 'Wrong but sure — fix first', color: '#6D28D9' }
+  { key: 'mastered',      label: 'Right and sure',    hint: 'they know it',                   color: '#0E7490' },
+  { key: 'unsure',        label: 'Right but unsure',  hint: 'thought or guessed',             color: '#67E8F9' },
+  { key: 'gap',           label: 'Wrong and unsure',  hint: 'they know they don\'t know',     color: '#C4B5FD' },
+  { key: 'misconception', label: 'Wrong but sure',    hint: 'a wrong belief: fix these first', color: '#6D28D9' }
 ];
 
 function classifyAnswer(isCorrect, conf) {
@@ -89,18 +89,18 @@ function renderInsights() {
     el('div', { class: 'stat-num', text: num }), el('div', { class: 'stat-label', text: label }),
     sub ? el('div', { class: 'stat-sub', text: sub }) : null);
   const kpis = el('div', { class: 'stats-grid ins-kpis' },
-    kpi(String(rows.length), 'Participants'),
+    kpi(String(rows.length), 'People'),
     kpi(Math.round(avg(rows.map(r => r.score_pct))) + '%', 'Average score'),
-    kpi(totalGrouped ? pct(groupCount.misconception, totalGrouped) + '%' : '—', 'Misconceptions',
-      totalGrouped ? groupCount.misconception + ' of ' + totalGrouped + ' answers' : 'no confidence data'),
-    kpi(fmt5(relevance), 'Useful for work', 'n = ' + relevance.length),
-    kpi(fmt5(apply), 'Confident to apply', 'n = ' + apply.length));
+    kpi(totalGrouped ? pct(groupCount.misconception, totalGrouped) + '%' : '—', 'Wrong but sure',
+      totalGrouped ? groupCount.misconception + ' of ' + totalGrouped + ' answers' : 'not asked yet'),
+    kpi(fmt5(relevance), 'Useful for work', relevance.length + ' answers'),
+    kpi(fmt5(apply), 'Ready to use it', apply.length + ' answers'));
 
   // ── Understanding map (stacked bar) ──
   const older = rows.length - withConf;
   const map = el('div', { class: 'ins-card' },
-    el('h3', { text: 'Understanding map' }),
-    el('p', { class: 'ins-note', text: 'Every answer, by right/wrong and how sure the person was.' +
+    el('h3', { text: 'Right or wrong, and how sure' }),
+    el('p', { class: 'ins-note', text: 'Every answer, by right/wrong and how sure the person was. "Wrong but sure" needs the most attention.' +
       (older ? ' ' + older + ' submission(s) from before confidence was asked are not included here.' : '') }),
     totalGrouped ? el('div', { class: 'stack-bar' }, ...GROUPS.filter(g => groupCount[g.key]).map(g =>
       el('div', { class: 'stack-seg', style: 'width:' + (groupCount[g.key] * 100 / totalGrouped) + '%;background:' + g.color,
@@ -118,7 +118,7 @@ function renderInsights() {
       el('div', { class: 'bar-label', text: name }),
       el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', style: 'width:' + pct(s.right, s.n) + '%' })),
       el('div', { class: 'bar-value', text: pct(s.right, s.n) + '% right' }),
-      el('div', { class: 'bar-sub', text: (s.confN ? pct(s.mis, s.confN) + '% misconception · ' : '') + s.n + ' answers' }))));
+      el('div', { class: 'bar-sub', text: (s.confN ? pct(s.mis, s.confN) + '% wrong but sure · ' : '') + s.n + ' answers' }))));
 
   // ── Question analysis ──
   const qRows = [...qStats.values()].sort((a, b) => pct(a.right, a.n) - pct(b.right, b.n));
@@ -129,7 +129,7 @@ function renderInsights() {
       const opt = top ? s.q.options.find(o => o.key === top[0]) : null;
       const misPct = s.confN ? pct(s.mis, s.confN) : null;
       return el('tr', {},
-        el('td', {}, el('div', { text: s.q.en }), el('small', { class: 'text-muted', text: (s.q.topic || '') + ' · n = ' + s.n })),
+        el('td', {}, el('div', { text: s.q.en }), el('small', { class: 'text-muted', text: (s.q.topic || '') + ' · ' + s.n + ' answers' })),
         el('td', {}, el('span', { class: 'badge ' + (pct(s.right, s.n) >= 70 ? 'badge-green' : pct(s.right, s.n) >= 50 ? 'badge-amber' : 'badge-red'),
           text: pct(s.right, s.n) + '%' })),
         el('td', { text: opt ? top[0].toUpperCase() + ') ' + opt.en + ' — ' + pct(top[1], s.n) + '%' : '—' }),
@@ -137,17 +137,17 @@ function renderInsights() {
     })));
   const questions = el('div', { class: 'ins-card' },
     el('h3', { text: 'Each question (hardest first)' }),
-    el('p', { class: 'ins-note', text: 'The most chosen wrong answer shows the exact misunderstanding to revisit. "Sure but wrong" 25% or more is highlighted.' }),
+    el('p', { class: 'ins-note', text: 'The most chosen wrong answer shows what to explain again. "Sure but wrong" of 25% or more is highlighted.' }),
     el('div', { class: 'table-wrap' }, table));
 
   // ── People to follow up: 2+ answers wrong while sure ──
   const follow = people.filter(p => p.mis >= 2).sort((a, b) => b.mis - a.mis);
   const followCard = el('div', { class: 'ins-card' },
     el('h3', { text: 'People to follow up' }),
-    el('p', { class: 'ins-note', text: 'Two or more answers wrong while sure. Click a name for the details.' }),
+    el('p', { class: 'ins-note', text: 'People who were sure of 2 or more wrong answers. Click a name for the details.' }),
     follow.length ? el('div', { class: 'chip-list' }, ...follow.map(p =>
       el('button', { class: 'person-chip', onclick: () => openPanel(p.r) },
-        el('strong', {}, el('bdi', { text: p.r.name })), el('span', { text: ' · ' + p.mis + ' misconceptions · ' + p.r.score_pct + '%' }))))
+        el('strong', {}, el('bdi', { text: p.r.name })), el('span', { text: ' · ' + p.mis + ' wrong but sure · ' + p.r.score_pct + '%' }))))
       : el('div', { class: 'empty-note', text: 'Nobody yet.' }));
 
   // ── Commitments ──
@@ -174,7 +174,7 @@ function renderInsights() {
     const list = Object.entries(m).sort((a, b) => avg(b[1]) - avg(a[1]));
     return el('div', { class: 'group-col' }, el('h4', { text: title }),
       list.length ? el('table', { class: 'ins-table compact' }, el('tbody', {}, ...list.map(([k, v]) =>
-        el('tr', {}, el('td', { text: nameOf(k) }), el('td', { text: Math.round(avg(v)) + '%' }), el('td', { class: 'text-muted', text: 'n = ' + v.length })))))
+        el('tr', {}, el('td', { text: nameOf(k) }), el('td', { text: Math.round(avg(v)) + '%' }), el('td', { class: 'text-muted', text: v.length + (v.length === 1 ? ' person' : ' people') })))))
         : el('div', { class: 'empty-note', text: 'Not filled in.' }));
   };
   const groups = el('div', { class: 'ins-card' }, el('h3', { text: 'Average score by group' }),
@@ -188,16 +188,31 @@ function renderInsights() {
   const recalled = skillRecallCounts(rows);
   const untagged = untaggedCount(rows);
   const tagged = taggedJournalCount(rows);
+  const matchBtn = el('button', { class: 'btn btn-primary btn-sm', style: 'width:auto',
+    text: untagged ? 'Match skills to topics (' + untagged + ' to do)' : 'Review skill matches', onclick: () => openMatchSkills(sessionId) });
   const recallCard = el('div', { class: 'ins-card' },
-    el('h3', { text: 'Skills recalled in the journal' }),
-    el('p', { class: 'ins-note', text: 'Of the ' + tagged + ' people whose journal is matched: how many named each workshop topic from memory, before the quiz.' +
-      (untagged ? ' Journals not yet matched: ' + untagged + ' (open a person in Results to match).' : '') }),
+    el('h3', { text: 'Skills remembered' }),
+    el('p', { class: 'ins-note', text: 'Of the ' + tagged + ' people whose journal skills are matched to workshop topics: how many named each topic from memory, before the quiz.' +
+      (untagged ? ' Journals not matched yet: ' + untagged + '.' : '') }),
+    journalSkillRows(rows).length ? matchBtn : null,
     recalled.length ? el('div', {}, ...recalled.map(([k, n]) => el('div', { class: 'bar-row' },
       el('div', { class: 'bar-label', text: k }),
       el('div', { class: 'bar-track' }, el('div', { class: 'bar-fill', style: 'width:' + pct(n, tagged) + '%' })),
       el('div', { class: 'bar-value', text: n + ' (' + pct(n, tagged) + '%)' }))))
       : el('div', { class: 'empty-note', text: 'No matched journals yet.' }));
 
-  box.replaceChildren(kpis, map, el('div', { class: 'ins-two' }, topics, followCard), questions,
-    el('div', { class: 'ins-two' }, commitCard, groups), recallCard);
+  // ── What to do next: plain sentences at the top ──
+  const hard = qRows[0];
+  const hardTop = hard ? Object.entries(hard.wrong).sort((a, b) => b[1] - a[1])[0] : null;
+  const hardOpt = hardTop ? hard.q.options.find(o => o.key === hardTop[0]) : null;
+  const steps = nextSteps({
+    topics: topicRows.map(([name, s]) => ({ name, pctRight: pct(s.right, s.n) })),
+    hardest: hardOpt ? { text: hard.q.en, wrongOption: hardOpt.en, wrongPct: pct(hardTop[1], hard.n) } : null,
+    followUp: follow.length, unmatched: untagged, applyAvg: apply.length ? avg(apply) : null, people: rows.length });
+  const nextCard = el('div', { class: 'ins-card ins-next' },
+    el('h3', { text: 'What to do next' }),
+    el('ul', {}, ...steps.map(s => el('li', { text: s }))));
+
+  box.replaceChildren(nextCard, kpis, map, el('div', { class: 'ins-two' }, topics, followCard), questions,
+    commitList.length ? el('div', { class: 'ins-two' }, commitCard, groups) : groups, recallCard);
 }

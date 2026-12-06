@@ -1,9 +1,10 @@
 // Keeps a participant's unfinished answers on this phone, so a reload or a closed tab loses nothing.
-// Saved per quiz link; removed once the answers are sent. Kept at most 12 hours.
+// Saved per quiz link; removed once the answers are sent. Kept at most 6 hours.
+// Name, company, mobile and email are never kept: phones are often shared at workshops.
 
-const DRAFT_FIELDS = ['nameInput', 'companyInput', 'mobileInput', 'emailInput', 'roleInput', 'yearsInput', 'regionInput',
+const DRAFT_FIELDS = ['roleInput', 'yearsInput', 'regionInput',
   'jGoal', 'jSkill1', 'jSkill2', 'jSkill3', 'jQuarter', 'jMonth', 'jWeek', 'openQ1', 'openQ2', 'openQ3'];
-const DRAFT_MAX_AGE = 12 * 60 * 60 * 1000;
+const DRAFT_MAX_AGE = 6 * 60 * 60 * 1000;
 
 function draftKey(slug) { return 'pta_draft_' + (slug || 'default'); }
 
@@ -13,7 +14,7 @@ function buildDraft(state, now) {
     confidence: state.confidence, ratings: state.ratings });
 }
 
-// Returns the saved state, or null if missing, broken or older than 12 hours.
+// Returns the saved state, or null if missing, broken or older than 6 hours.
 // Answers for questions no longer in the quiz are dropped.
 function readDraft(raw, now, questionIds) {
   let d;
