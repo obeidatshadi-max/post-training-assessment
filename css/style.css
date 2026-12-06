@@ -1279,3 +1279,13 @@ tr:hover td {
 .admin-home { cursor: pointer; }
 .live-leave { margin-top: 24px; }
 .result-note { margin: 0 0 12px; text-align: center; }
+
+/* Insights: What to do next · Quizzes: workshop checklist · bulk skill matching */
+.ins-next { border-left: 4px solid var(--primary); }
+.ins-next ul { margin: 6px 0 0; padding-inline-start: 20px; display: grid; gap: 6px; }
+.guide-card { background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--primary); border-radius: 12px; padding: 14px 18px; margin-bottom: 14px; }
+.guide-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.guide-card ol { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 6px; }
+#sGuide > .btn { margin-bottom: 12px; }
+.match-person { border-top: 1px solid var(--border); padding: 10px 0; }
+.match-name { font-weight: 700; margin-bottom: 6px; }

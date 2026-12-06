@@ -39,6 +39,11 @@ function untaggedCount(rows) {
   return rows.filter(r => journalSkills(r).length && recallScore(r) === null).length;
 }
 
+// People who wrote at least one skill
+function journalSkillRows(rows) {
+  return rows.filter(r => journalSkills(r).length);
+}
+
 // People whose skills are all matched (the base for recall percentages)
 function taggedJournalCount(rows) {
   return rows.filter(r => recallScore(r) !== null).length;
@@ -69,5 +74,5 @@ function queueTagSave(row, index, value, update) {
 
 if (typeof module !== 'undefined') {
   module.exports = { journalSkills, rowTopics, recallScore, skillRecallCounts, untaggedCount,
-    taggedJournalCount, recallLabel, queueTagSave };
+    taggedJournalCount, recallLabel, queueTagSave, journalSkillRows };
 }
