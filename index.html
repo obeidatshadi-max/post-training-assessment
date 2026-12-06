@@ -52,6 +52,21 @@
           <input type="email" id="emailInput" placeholder="you@example.com" autocomplete="email" autocapitalize="off" autocorrect="off" spellcheck="false" />
           <div class="field-error" id="emailError"></div>
         </div>
+        <div class="optional-box">
+          <p class="optional-title" id="aboutTitle">About you (optional)</p>
+          <div class="form-group">
+            <label for="roleInput" id="roleLabel">Role</label>
+            <select id="roleInput"></select>
+          </div>
+          <div class="form-group">
+            <label for="yearsInput" id="yearsLabel">Years of experience</label>
+            <select id="yearsInput"></select>
+          </div>
+          <div class="form-group">
+            <label for="regionInput" id="regionLabel">Region</label>
+            <select id="regionInput"></select>
+          </div>
+        </div>
         <button class="btn btn-primary" id="startBtn" onclick="handleStart()">Start Assessment</button>
         <div class="error-msg" id="regGlobalError"></div>
       </div>
@@ -66,6 +81,10 @@
       <div class="card">
         <p class="question-text" id="questionText"></p>
         <ul class="options-list" id="optionsList"></ul>
+        <div class="confidence-box" id="confBox">
+          <p class="confidence-label" id="confLabel">How sure are you?</p>
+          <div class="chip-row" id="confChips" role="radiogroup"></div>
+        </div>
         <div class="nav-buttons">
           <button class="btn btn-outline" id="prevBtn" onclick="prevQuestion()">Back</button>
           <button class="btn btn-primary" id="nextBtn" onclick="nextQuestion()">Next</button>
@@ -76,17 +95,31 @@
     <!-- Screen 3: Open Questions -->
     <div class="screen" id="screenOpen">
       <div class="card">
-        <h2 class="mb-16" id="openTitle">Open Questions</h2>
+        <h2 class="mb-16" id="openTitle">Your Feedback</h2>
         <div class="form-group">
-          <label id="openQ1Label"></label>
+          <label id="rateRelevanceLabel">How useful is this session for your daily work?</label>
+          <div class="chip-row rating-row" id="rateRelevance" role="radiogroup"></div>
+          <div class="scale-ends"><span class="scale-low"></span><span class="scale-high"></span></div>
+        </div>
+        <div class="form-group">
+          <label id="rateApplyLabel">How confident are you to apply it in your next visits?</label>
+          <div class="chip-row rating-row" id="rateApply" role="radiogroup"></div>
+          <div class="scale-ends"><span class="scale-low"></span><span class="scale-high"></span></div>
+        </div>
+        <div class="form-group">
+          <label for="commitInput" id="commitLabel">Which skill will you apply first this week?</label>
+          <select id="commitInput"></select>
+        </div>
+        <div class="form-group" id="openQ1Group">
+          <label id="openQ1Label" for="openQ1"></label>
           <textarea id="openQ1" placeholder=""></textarea>
         </div>
-        <div class="form-group">
-          <label id="openQ2Label"></label>
+        <div class="form-group" id="openQ2Group">
+          <label id="openQ2Label" for="openQ2"></label>
           <textarea id="openQ2" placeholder=""></textarea>
         </div>
-        <div class="form-group">
-          <label id="openQ3Label"></label>
+        <div class="form-group" id="openQ3Group">
+          <label id="openQ3Label" for="openQ3"></label>
           <textarea id="openQ3" placeholder=""></textarea>
         </div>
         <button class="btn btn-primary" id="submitBtn" onclick="handleSubmit()">Submit Assessment</button>

@@ -2,6 +2,9 @@
 let lang = localStorage.getItem('lang') || 'en';
 let currentQ = 0;
 const answers = {};
+const confidence = {}; // {qid: 'sure' | 'think' | 'guess'}
+const ratings = {};    // {relevance: 1-5, apply: 1-5}
+let lastResult = null; // {score, score_pct}, kept so the results screen can switch language
 let participantName = '';
 let participantMobile = '';
 let participantEmail = '';
@@ -33,12 +36,17 @@ function applyLang() {
   document.getElementById('orText').textContent = t('orText', lang);
   document.getElementById('startBtn').textContent = t('startBtn', lang);
   document.getElementById('openTitle').textContent = t('openTitle', lang);
-  document.getElementById('openQ1Label').textContent = t('openQ1', lang);
-  document.getElementById('openQ1').placeholder = t('openPlaceholder', lang);
-  document.getElementById('openQ2Label').textContent = t('openQ2', lang);
-  document.getElementById('openQ2').placeholder = t('openPlaceholder', lang);
-  document.getElementById('openQ3Label').textContent = t('openQ3', lang);
-  document.getElementById('openQ3').placeholder = t('openPlaceholder', lang);
+  renderOpenQuestions();
+  ['aboutTitle', 'roleLabel', 'yearsLabel', 'regionLabel', 'confLabel', 'commitLabel'].forEach(id => {
+    document.getElementById(id).textContent = t(id, lang);
+  });
+  document.getElementById('rateRelevanceLabel').textContent = t('rateRelevance', lang);
+  document.getElementById('rateApplyLabel').textContent = t('rateApply', lang);
+  document.querySelectorAll('.scale-low').forEach(e => { e.textContent = '1 = ' + t('scaleLow', lang); });
+  document.querySelectorAll('.scale-high').forEach(e => { e.textContent = '5 = ' + t('scaleHigh', lang); });
+  fillProfileSelects();
+  fillCommitSelect();
+  renderRatings();
   document.getElementById('submitBtn').textContent = t('submitBtn', lang);
   document.getElementById('prevBtn').textContent = t('prevBtn', lang);
   document.getElementById('nextBtn').textContent = t('nextBtn', lang);
@@ -48,10 +56,80 @@ function applyLang() {
   document.getElementById('closedTitle').textContent = t('closedTitle', lang);
   document.getElementById('closedMsg').textContent = t('closedMsg', lang);
   if (QUIZ.length) document.getElementById('scoreOut').textContent = t('outOf', lang, { total: QUIZ.length });
+  if (lastResult && document.getElementById('screenResults').classList.contains('active')) {
+    showResults(lastResult.score, lastResult.score_pct);
+  }
   // Re-render current question if on MCQ screen
   if (document.getElementById('screenMCQ').classList.contains('active')) {
     renderQuestion(currentQ);
   }
+}
+
+// ── Small builders ────────────────────────────────
+// A row of tap targets that behaves like radio buttons.
+function renderChips(container, values, labelOf, selected, onPick) {
+  container.replaceChildren(...values.map(v => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'chip' + (selected === v ? ' selected' : '');
+    b.setAttribute('role', 'radio');
+    b.setAttribute('aria-checked', selected === v ? 'true' : 'false');
+    b.textContent = labelOf(v);
+    b.addEventListener('click', () => onPick(v));
+    return b;
+  }));
+}
+
+// Refill a <select>, keeping what the person already picked.
+function fillSelect(id, items) {
+  const sel = document.getElementById(id);
+  const keep = sel.value;
+  sel.replaceChildren(...[['', t('selectOne', lang)], ...items].map(([value, text]) => {
+    const o = document.createElement('option');
+    o.value = value; o.textContent = text;
+    return o;
+  }));
+  if (keep && items.some(([v]) => v === keep)) sel.value = keep;
+}
+
+function fillProfileSelects() {
+  fillSelect('roleInput', ROLES.map(r => [r, t('role_' + r, lang)]));
+  fillSelect('yearsInput', YEARS.map(y => [y, t('years_' + y, lang)]));
+  fillSelect('regionInput', REGIONS.map(([code, en, ar]) => [code, lang === 'ar' ? ar : en]));
+}
+
+// Commitment choices = the topics of this quiz (value stays the English topic, so results group together).
+function fillCommitSelect() {
+  const topics = [...new Set(QUIZ.map(q => q.topic).filter(Boolean))];
+  fillSelect('commitInput', [...topics.map(tp => [tp, topicLabel(tp, lang)]), ['other', t('commitOther', lang)]]);
+}
+
+function renderRatings() {
+  [['rateRelevance', 'relevance'], ['rateApply', 'apply']].forEach(([id, key]) => {
+    renderChips(document.getElementById(id), [1, 2, 3, 4, 5], String, ratings[key], v => {
+      ratings[key] = v;
+      document.getElementById('submitError').classList.remove('visible');
+      renderRatings();
+    });
+  });
+}
+
+// The session can set its own open questions; otherwise the three default ones are used.
+function sessionOpenQuestions() {
+  const list = SESSION && Array.isArray(SESSION.open_questions)
+    ? SESSION.open_questions.filter(q => q && (q.en || q.ar)).slice(0, 3) : [];
+  return list.length ? list : null;
+}
+
+function renderOpenQuestions() {
+  const custom = sessionOpenQuestions();
+  [1, 2, 3].forEach(n => {
+    const group = document.getElementById('openQ' + n + 'Group');
+    const q = custom ? custom[n - 1] : null;
+    group.style.display = custom && !q ? 'none' : '';
+    document.getElementById('openQ' + n + 'Label').textContent = q ? (q[lang] || q.en || q.ar) : t('openQ' + n, lang);
+    document.getElementById('openQ' + n).placeholder = t('openPlaceholder', lang);
+  });
 }
 
 // ── Screens ───────────────────────────────────────
@@ -216,10 +294,25 @@ function renderQuestion(index) {
     list.appendChild(li);
   });
 
+  renderConfidence(q);
+
   // Hide prev on first question
   document.getElementById('prevBtn').style.display = index === 0 ? 'none' : '';
   // Last question next button still says "Next" — navigates to open questions
   document.getElementById('nextBtn').textContent = t('nextBtn', lang);
+}
+
+function renderConfidence(q) {
+  renderChips(document.getElementById('confChips'), ['sure', 'think', 'guess'], v => t('conf_' + v, lang), confidence[q.id], v => {
+    confidence[q.id] = v;
+    renderConfidence(q);
+  });
+}
+
+function flash(el) {
+  el.style.outline = '2px solid var(--danger)';
+  el.style.borderRadius = '8px';
+  setTimeout(() => { el.style.outline = ''; el.style.borderRadius = ''; }, 800);
 }
 
 function prevQuestion() {
@@ -232,17 +325,9 @@ function prevQuestion() {
 
 function nextQuestion() {
   const q = QUIZ[currentQ];
-  if (!answers[q.id]) {
-    // Briefly highlight the options list to indicate selection needed
-    const list = document.getElementById('optionsList');
-    list.style.outline = '2px solid var(--danger)';
-    list.style.borderRadius = '8px';
-    setTimeout(() => {
-      list.style.outline = '';
-      list.style.borderRadius = '';
-    }, 800);
-    return;
-  }
+  // Both an answer and "how sure" are needed before moving on
+  if (!answers[q.id]) return flash(document.getElementById('optionsList'));
+  if (!confidence[q.id]) return flash(document.getElementById('confBox'));
   if (currentQ < QUIZ.length - 1) {
     currentQ++;
     renderQuestion(currentQ);
@@ -271,7 +356,12 @@ async function handleSubmit() {
     errEl.classList.add('visible');
   };
 
-  const { data, error } = await db.rpc('pta_submit', {
+  if (!ratings.relevance || !ratings.apply) {
+    flash(document.getElementById(!ratings.relevance ? 'rateRelevance' : 'rateApply'));
+    return fail('ratingsRequired');
+  }
+
+  const base = {
     p_session_id: SESSION.id,
     p_name: participantName,
     p_mobile: participantMobile || null,
@@ -281,7 +371,21 @@ async function handleSubmit() {
     p_open_q1: document.getElementById('openQ1').value.trim(),
     p_open_q2: document.getElementById('openQ2').value.trim(),
     p_open_q3: document.getElementById('openQ3').value.trim()
+  };
+  const profile = {
+    role: document.getElementById('roleInput').value || undefined,
+    years: document.getElementById('yearsInput').value || undefined,
+    region: document.getElementById('regionInput').value || undefined
+  };
+  let { data, error } = await db.rpc('pta_submit_v2', {
+    ...base,
+    p_confidence: confidence,
+    p_profile: profile,
+    p_ratings: ratings,
+    p_commitment: document.getElementById('commitInput').value
   });
+  // Database not upgraded yet: fall back to the original submit so nobody loses their answers.
+  if (error && error.code === 'PGRST202') ({ data, error } = await db.rpc('pta_submit', base));
 
   if (error || !data) return fail('submitError');
   if (data.error === 'exists') return fail('contactExists');
@@ -293,6 +397,7 @@ async function handleSubmit() {
 
 // ── Results ───────────────────────────────────────
 function showResults(score, score_pct) {
+  lastResult = { score, score_pct };
   showScreen('screenResults');
 
   const gradeClass = score_pct >= 70 ? 'green' : score_pct >= 50 ? 'amber' : 'red';
@@ -328,6 +433,16 @@ function showResults(score, score_pct) {
     qDiv.appendChild(icon);
     qDiv.appendChild(document.createTextNode(q[lang] || q.en));
     div.appendChild(qDiv);
+
+    // Confidence feedback: sure-but-wrong is the one to review first
+    const tagKey = !isCorrect && confidence[q.id] === 'sure' ? 'sureWrongTag'
+      : isCorrect && confidence[q.id] === 'guess' ? 'guessRightTag' : null;
+    if (tagKey) {
+      const tag = document.createElement('div');
+      tag.className = 'result-tag ' + (isCorrect ? 'tag-guess' : 'tag-sure-wrong');
+      tag.textContent = t(tagKey, lang);
+      div.appendChild(tag);
+    }
 
     if (!isCorrect) {
       const detail = document.createElement('div');
@@ -381,7 +496,8 @@ async function loadQuiz() {
     showScreen('screenClosed');
     return;
   }
-  SESSION = { id: data.id, slug: data.slug, name: data.name, session_date: data.session_date };
+  SESSION = { id: data.id, slug: data.slug, name: data.name, session_date: data.session_date,
+              open_questions: data.open_questions || null };
   QUIZ = data.questions;
   document.title = SESSION.name;
   startBtn.disabled = false;

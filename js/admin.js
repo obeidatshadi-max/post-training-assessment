@@ -71,6 +71,7 @@ async function loadSubmissions() {
   updateStats(allSubmissions);
   applyFilters();
   renderSessions(); // refresh submission counts per session
+  renderInsights();
 }
 
 function updateStats(rows) {
@@ -157,8 +158,16 @@ function renderTable(rows) {
 
 // ── CSV Export ────────────────────────────────────
 function exportCSV() {
-  const headers = ['Name', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date', 'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
-  const escapeCell = v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"';
+  const headers = ['Name', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date',
+    'Role', 'Experience', 'Region', 'Useful (1-5)', 'Confident to apply (1-5)', 'Will apply first',
+    'Mastered', 'Right but unsure', 'Knows the gap', 'Misconceptions',
+    'Open Q1', 'Open Q2', 'Open Q3', 'Notes'];
+  // Quote every cell; a leading ' stops Excel from running text that starts like a formula
+  const escapeCell = v => {
+    let s = String(v == null ? '' : v);
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
 
   const rows = filtered.map(r => [
     r.name,
@@ -171,6 +180,13 @@ function exportCSV() {
     r.auto_flagged ? 'Yes' : 'No',
     r.trainer_flagged ? 'Yes' : 'No',
     new Date(r.created_at).toLocaleDateString('en-GB'),
+    ROLE_EN[(r.profile || {}).role] || '',
+    YEARS_EN[(r.profile || {}).years] || '',
+    (r.profile || {}).region ? regionName(r.profile.region) : '',
+    (r.ratings || {}).relevance || '',
+    (r.ratings || {}).apply || '',
+    r.commitment === 'other' ? 'Something else' : (r.commitment || ''),
+    ...answerGroups(r),
     r.open_q1,
     r.open_q2,
     r.open_q3,
@@ -187,6 +203,17 @@ function exportCSV() {
   a.click();
   document.body.removeChild(a);
   URL.revokeObjectURL(url);
+}
+
+// Count of each answer group for one submission (blank when confidence wasn't asked).
+function answerGroups(r) {
+  const c = { mastered: 0, unsure: 0, gap: 0, misconception: 0 };
+  let any = false;
+  (r.questions_snapshot || []).forEach(q => {
+    const g = classifyAnswer((r.answers || {})[q.id] === q.correct, (r.confidence || {})[q.id]);
+    if (g) { c[g]++; any = true; }
+  });
+  return any ? [c.mastered, c.unsure, c.gap, c.misconception] : ['', '', '', ''];
 }
 
 // ── Detail Panel ──────────────────────────────────
@@ -241,17 +268,26 @@ function openPanel(row) {
     div.appendChild(qStrong);
     div.appendChild(br);
     div.appendChild(detailSpan);
+    const g = classifyAnswer(isCorrect, (row.confidence || {})[q.id]);
+    if (g) {
+      const info = GROUPS.find(x => x.key === g);
+      const tag = document.createElement('span');
+      tag.className = 'group-tag';
+      tag.style.borderColor = info.color;
+      tag.textContent = info.label;
+      div.appendChild(tag);
+    }
     answersEl.appendChild(div);
   });
 
   // Open questions
   const openEl = document.getElementById('panelOpen');
   openEl.innerHTML = '';
-  [
-    { label: 'Most interesting topic:', value: row.open_q1 },
-    { label: 'Topics for future learning:', value: row.open_q2 },
-    { label: 'Obstacles to career success:', value: row.open_q3 }
-  ].forEach(item => {
+  const asked = Array.isArray(row.open_snapshot) && row.open_snapshot.length ? row.open_snapshot : null;
+  const defaults = ['Most interesting topic:', 'Topics for future learning:', 'Obstacles to career success:'];
+  [row.open_q1, row.open_q2, row.open_q3].map((value, i) => ({
+    label: asked ? (asked[i] ? (asked[i].en || asked[i].ar) : null) : defaults[i], value
+  })).filter(item => item.label).forEach(item => {
     const p = document.createElement('p');
     p.style.fontSize = '.88rem';
     p.style.marginBottom = '10px';
@@ -262,6 +298,26 @@ function openPanel(row) {
     p.appendChild(document.createTextNode(item.value || '—'));
     openEl.appendChild(p);
   });
+
+  // Ratings, commitment, profile
+  const fb = document.getElementById('panelFeedback');
+  const p = row.profile || {}, rt = row.ratings || {};
+  const lines = [
+    ['Useful for work', rt.relevance ? rt.relevance + ' / 5' : '—'],
+    ['Confident to apply', rt.apply ? rt.apply + ' / 5' : '—'],
+    ['Will apply first', row.commitment === 'other' ? 'Something else' : (row.commitment || '—')],
+    ['Role', ROLE_EN[p.role] || '—'],
+    ['Experience', YEARS_EN[p.years] || '—'],
+    ['Region', p.region ? regionName(p.region) : '—']
+  ];
+  fb.replaceChildren(...lines.map(([k, v]) => {
+    const d = document.createElement('div');
+    d.className = 'kv-row';
+    const a = document.createElement('span'); a.textContent = k;
+    const b = document.createElement('strong'); b.textContent = v;
+    d.append(a, b);
+    return d;
+  }));
 
   document.getElementById('panelTrainerFlag').checked = row.trainer_flagged;
   document.getElementById('panelNotes').value = row.trainer_notes || '';
