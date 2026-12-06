@@ -140,7 +140,7 @@ function renderTable(rows) {
     badge.textContent = r.score + '/' + rowTotal(r) + ' (' + r.score_pct + '%)';
     scoreTd.appendChild(badge);
     const autoTd = document.createElement('td');
-    autoTd.textContent = r.auto_flagged ? '⚑' : '—';
+    autoTd.textContent = r.auto_flagged ? '✓' : '—';
     if (r.auto_flagged) autoTd.style.color = '#DC2626';
     const trainerTd = document.createElement('td');
     trainerTd.textContent = r.trainer_flagged ? '⚑' : '—';
@@ -167,7 +167,7 @@ function renderTable(rows) {
 
 // ── CSV Export ────────────────────────────────────
 function exportCSV() {
-  const headers = ['Name', 'Company', 'Mobile', 'Email', 'Session', 'Score', 'Total', 'Score%', 'Auto-Flagged', 'Trainer-Flagged', 'Date',
+  const headers = ['Name', 'Company', 'Mobile', 'Email', 'Quiz', 'Score', 'Total', 'Score%', 'Scored 70%+', 'Marked by trainer', 'Date',
     'Role', 'Experience', 'Region', 'Useful (1-5)', 'Confident to apply (1-5)', 'Will apply first',
     'Mastered', 'Right but unsure', 'Knows the gap', 'Misconceptions',
     'Open Q1', 'Open Q2', 'Open Q3', 'Notes',
