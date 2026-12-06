@@ -238,6 +238,8 @@ function openPanel(row) {
   panelScore.textContent = row.score + '/' + rowTotal(row) + ' — ' + row.score_pct + '%';
   panelScore.style.color = scoreColor;
 
+  renderJournalPanel(row);
+
   // MCQ answers
   const answersEl = document.getElementById('panelAnswers');
   answersEl.innerHTML = '';
@@ -334,6 +336,54 @@ function openPanel(row) {
 
   document.getElementById('panelOverlay').classList.add('open');
   document.getElementById('detailPanel').classList.add('open');
+}
+
+// ── Learning journal: show it and let the trainer match each skill to a workshop topic ──
+function renderJournalPanel(row) {
+  const box = document.getElementById('panelJournal');
+  const j = row.journal || {};
+  const skills = journalSkills(row);
+  if (!skills.length && !j.goal) { box.replaceChildren(el('p', { class: 'text-muted', text: 'No journal.' })); return; }
+
+  const tags = row.journal_tags || {};
+  const topics = rowTopics(row);
+  const text = (label, value) => el('div', { class: 'journal-item' },
+    el('div', { class: 'journal-label', text: label }), el('div', { dir: 'auto', class: 'journal-text', text: value || '—' }));
+
+  const skillRows = skills.map((s, i) => {
+    const current = tags[i] || '';
+    const options = ['', ...topics];
+    if (current && current !== 'none' && !topics.includes(current)) options.push(current); // re-tagged topic: keep it visible
+    const sel = el('select', { class: 'journal-tag', 'aria-label': 'Workshop topic for skill ' + (i + 1) },
+      ...options.map(v => el('option', { value: v, text: v || '— match to topic —' })),
+      el('option', { value: 'none', text: 'Not a workshop skill' }));
+    sel.value = current;
+    sel.addEventListener('change', () => saveJournalTag(i, sel.value, sel, current));
+    return el('div', { class: 'journal-skill-row' }, el('div', { dir: 'auto', class: 'journal-text', text: (i + 1) + '. ' + s }), sel);
+  });
+
+  const score = recallScore(row);
+  box.replaceChildren(
+    text('Business goal (year)', j.goal),
+    el('div', { class: 'journal-item' }, el('div', { class: 'journal-label', text: 'Skills learned (from memory)' }), ...skillRows),
+    el('div', { class: 'journal-recall', text: skills.length
+      ? (score === null ? 'Recall: match every skill to score it' : 'Recall: ' + score + ' / ' + skills.length + ' skills are workshop topics')
+      : '' }),
+    text('Next quarter', j.quarter), text('Next month', j.month), text('Next week', j.week));
+}
+
+async function saveJournalTag(index, value, sel, previous) {
+  if (!activeRow) return;
+  const tags = { ...(activeRow.journal_tags || {}) };
+  if (value) tags[index] = value; else delete tags[index];
+  const { error } = await db.from('submissions').update({ journal_tags: tags }).eq('id', activeRow.id);
+  if (error) { console.error('Journal tag save failed:', error.message); sel.value = previous; return; }
+  activeRow.journal_tags = tags;
+  const idx = allSubmissions.findIndex(r => r.id === activeRow.id);
+  if (idx >= 0) allSubmissions[idx].journal_tags = tags;
+  renderJournalPanel(activeRow);
+  applyFilters();
+  renderInsights();
 }
 
 function closePanel() {

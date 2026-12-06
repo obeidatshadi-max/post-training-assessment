@@ -1204,3 +1204,10 @@ tr:hover td {
 .journal-skill { margin-bottom: 8px; }
 .journal-sub { display: block; font-size: 0.82rem; font-weight: 600; color: var(--muted); margin: 10px 0 4px; }
 .mb-8 { margin-bottom: 8px; }
+.journal-item { margin-bottom: 10px; font-size: 0.88rem; }
+.journal-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); margin-bottom: 2px; }
+.journal-text { white-space: pre-wrap; }
+.journal-skill-row { display: grid; grid-template-columns: 1fr 180px; gap: 8px; align-items: center; margin-bottom: 6px; }
+.journal-tag { font: inherit; font-size: 0.8rem; padding: 4px 6px; border: 1.5px solid var(--border); border-radius: 6px; }
+.journal-recall { font-size: 0.82rem; font-weight: 700; margin: -2px 0 10px; }
+@media (max-width: 480px) { .journal-skill-row { grid-template-columns: 1fr; } }
