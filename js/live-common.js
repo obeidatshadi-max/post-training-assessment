@@ -15,6 +15,21 @@ function phonePollDelay(state, hidden, errors) {
   return Math.min(base, Math.max(0, Math.round(state.ready_left * 1000)) + 50);
 }
 
+// Projector: true when `a` is an earlier screen than `b` (a slow poll answering after a newer one)
+const PHASE_RANK = { lobby: 0, ready: 1, question: 2, reveal: 3 };
+function isOlderHostState(a, b) {
+  if (!a || !b) return false;
+  if (b.state === 'ended') return a.state !== 'ended';
+  if (a.state === 'ended') return false;
+  if (a.q_index !== b.q_index) return a.q_index < b.q_index;
+  return (PHASE_RANK[a.phase] ?? 0) < (PHASE_RANK[b.phase] ?? 0);
+}
+
+// Player name: no invisible characters (zero-width, direction marks, BOM), single spaces
+function cleanPlayerName(raw) {
+  return String(raw || '').replace(/[​-‏‪-‮⁠-⁤﻿]/g, '').replace(/\s+/g, ' ').trim();
+}
+
 // Projector reveals the answer by itself when time is up or everyone has answered
 function shouldAutoReveal(hs) {
   if (!hs || hs.state !== 'question' || hs.phase !== 'question') return false;
@@ -34,5 +49,5 @@ const OPTION_STYLE = {
 };
 
 if (typeof module !== 'undefined') {
-  module.exports = { pollDelay, phonePollDelay, shouldAutoReveal, joinUrl, OPTION_STYLE };
+  module.exports = { pollDelay, phonePollDelay, isOlderHostState, cleanPlayerName, shouldAutoReveal, joinUrl, OPTION_STYLE };
 }

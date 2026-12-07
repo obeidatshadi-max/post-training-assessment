@@ -53,7 +53,11 @@ async function hostPoll() {
   const game = LIVE;
   const { data, error } = await db.rpc('pta_live_host_state', { p_game_id: game.gameId });
   if (LIVE !== game) return;
-  if (!error && data && !data.error) {
+  if (!error && data && data.error === 'no_game') {   // quiz or game deleted: stop asking
+    game.timer = null;
+    return drawHostGone();
+  }
+  if (!error && data && !data.error && !isOlderHostState(data, game.state)) {
     game.state = data;
     drawHost(data);
     if (shouldAutoReveal(data) && game.autoSentFor !== data.q_index) {
@@ -72,7 +76,12 @@ async function hostAdvance(from) {
   game.busy = false;
   if (LIVE !== game) return;
   if (error) { game.autoSentFor = -1; return; }   // let the next poll try the auto-reveal again
-  if (data && !data.error) { game.state = data; drawHost(data); }
+  if (data && !data.error && !isOlderHostState(data, game.state)) { game.state = data; drawHost(data); }
+}
+
+function drawHostGone() {
+  const stage = document.querySelector('#liveOverlay .live-stage') || document.getElementById('liveOverlay');
+  if (stage) stage.replaceChildren(el('div', { class: 'podium-empty', text: 'This game no longer exists (its quiz was deleted). Close and start a new one.' }));
 }
 
 async function kickPlayer(id) {
