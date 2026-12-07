@@ -398,7 +398,15 @@ function renderFollowupPanel(row) {
   const box = document.getElementById('panelFollowup');
   if (!box) return;
   const f = row.followup;
-  if (!f) { box.replaceChildren(el('p', { class: 'text-muted', text: 'Not back yet for the 30-day follow-up.' })); return; }
+  if (!f) {
+    const msg = el('span', { class: 'text-muted' });
+    const unlock = el('button', { class: 'btn btn-outline btn-sm', style: 'width:auto', text: 'Unlock follow-up',
+      title: 'After 5 wrong tries in an hour the follow-up page locks the number. This clears it.',
+      onclick: () => clearFollowupLock(row, unlock, msg) });
+    box.replaceChildren(el('p', { class: 'text-muted', text: 'Not back yet for the 30-day follow-up.' }),
+      el('div', { style: 'display:flex;gap:8px;align-items:center' }, unlock, msg));
+    return;
+  }
   const j = row.journal || {};
   const acts = f.activities || {};
   const line = (label, value) => el('div', { class: 'journal-item' },
@@ -411,6 +419,15 @@ function renderFollowupPanel(row) {
     ...['week', 'month', 'quarter'].filter(k => j[k]).map(k =>
       line({ week: 'Next week', month: 'Next month', quarter: 'Next quarter' }[k] + ': ' + j[k], ACT_LABEL[acts[k]] || '—')),
     line('What helped or got in the way', f.note));
+}
+
+// Clear wrong tries for this person's mobile and email (they are stored as the page sends them)
+async function clearFollowupLock(row, btn, msg) {
+  const contacts = [row.mobile, row.email && row.email.toLowerCase()].filter(Boolean);
+  btn.disabled = true;
+  const { error } = await db.from('pta_followup_fails').delete().eq('session_id', row.session_id).in('contact', contacts);
+  btn.disabled = false;
+  msg.textContent = error ? 'Could not unlock: ' + error.message : 'Unlocked. They can try again now.';
 }
 
 // Same dropdown as day 1, saved on the follow-up row

@@ -91,7 +91,7 @@ async function poll() {
     errors++;
     if (errors >= 2) $('liveConn').hidden = false;
   }
-  pollTimer = setTimeout(poll, pollDelay(document.hidden, errors));
+  pollTimer = setTimeout(poll, phonePollDelay(errors ? null : last, document.hidden, errors));
 }
 
 document.addEventListener('visibilitychange', () => { if (!document.hidden && me && (!last || last.state !== 'ended')) poll(); });

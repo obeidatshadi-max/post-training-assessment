@@ -8,6 +8,13 @@ function pollDelay(hidden, errors) {
   return hidden ? 2000 : 1000;
 }
 
+// Phone: during "get ready", poll the moment it ends (+50 ms) instead of up to a second later
+function phonePollDelay(state, hidden, errors) {
+  const base = pollDelay(hidden, errors);
+  if (errors > 0 || !state || state.state !== 'ready' || typeof state.ready_left !== 'number') return base;
+  return Math.min(base, Math.max(0, Math.round(state.ready_left * 1000)) + 50);
+}
+
 // Projector reveals the answer by itself when time is up or everyone has answered
 function shouldAutoReveal(hs) {
   if (!hs || hs.state !== 'question' || hs.phase !== 'question') return false;
@@ -27,5 +34,5 @@ const OPTION_STYLE = {
 };
 
 if (typeof module !== 'undefined') {
-  module.exports = { pollDelay, shouldAutoReveal, joinUrl, OPTION_STYLE };
+  module.exports = { pollDelay, phonePollDelay, shouldAutoReveal, joinUrl, OPTION_STYLE };
 }

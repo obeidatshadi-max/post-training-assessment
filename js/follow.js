@@ -20,13 +20,14 @@ const T = (k, v) => t(k, lang, v);
 
 function saveFollowDraft() {
   if (!F.person) return;
-  const d = { v: 1, at: Date.now(), step: F.step, skills: F.skills, acts: F.acts, note: F.note, answers: F.answers, confidence: F.confidence, q: F.q };
+  const d = { v: 1, at: Date.now(), who: draftOwner(F.contact, F.first), step: F.step, skills: F.skills, acts: F.acts, note: F.note, answers: F.answers, confidence: F.confidence, q: F.q };
   try { localStorage.setItem(F_DRAFT_KEY, JSON.stringify(d)); } catch (e) { /* storage blocked */ }
 }
 function restoreFollowDraft() {
   try {
     const d = JSON.parse(localStorage.getItem(F_DRAFT_KEY) || 'null');
     if (!d || d.v !== 1 || Date.now() - d.at > F_DRAFT_MS) return;
+    if (d.who !== draftOwner(F.contact, F.first)) { localStorage.removeItem(F_DRAFT_KEY); return; }   // someone else's draft on a shared phone
     const ids = new Set(F.person.questions.map(q => q.id));
     if (Array.isArray(d.skills)) F.skills = [0, 1, 2].map(i => String(d.skills[i] || '').slice(0, 200));
     ['week', 'month', 'quarter'].forEach(k => { if (['done', 'partly', 'not'].includes((d.acts || {})[k])) F.acts[k] = d.acts[k]; });
@@ -63,7 +64,7 @@ function chips(values, labelOf, selected, onPick) {
       'aria-checked': selected === v ? 'true' : 'false', text: labelOf(v), onclick: () => onPick(v) })));
 }
 
-function render() {
+function render(scroll = true) {
   document.documentElement.lang = lang;
   document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
   document.getElementById('fHeader').textContent = T('fTitle');
@@ -73,7 +74,7 @@ function render() {
   stepLine();
   const card = document.getElementById('fCard');
   card.replaceChildren(...[null, viewFind, viewRecall, viewPlan, viewQuiz, viewResult][F.step]());
-  window.scrollTo(0, 0);
+  if (scroll) window.scrollTo(0, 0);   // new step: top; a tap on a choice keeps the page where it is
 }
 
 function viewFind() {
@@ -139,7 +140,7 @@ function viewPlan() {
     ...planned().map(k => fe('div', { class: 'form-group', id: 'fAct_' + k },
       fe('label', { text: T(label[k]) }), fe('p', { dir: 'auto', class: 'journal-text', text: p[k] }),
       chips(['done', 'partly', 'not'], v => T({ done: 'fDone', partly: 'fPartly', not: 'fNot' }[v]), F.acts[k],
-        v => { F.acts[k] = v; saveFollowDraft(); render(); }))),
+        v => { F.acts[k] = v; saveFollowDraft(); render(false); }))),
     fe('div', { class: 'form-group' }, fe('label', { text: T('fNoteLabel') }), note),
     msg(),
     navRow(() => { F.step = 2; render(); }, () => {
@@ -162,7 +163,7 @@ function viewQuiz() {
         onchange: () => { F.answers[q.id] = o.key; saveFollowDraft(); } }),
       fe('label', { for: 'fo_' + o.key }, fe('span', { class: 'option-key', text: o.key.toUpperCase() }), ' ' + (o[lang] || o.en))))),
     fe('div', { class: 'confidence-box', id: 'fConf' }, fe('p', { class: 'confidence-label', text: T('confLabel') }),
-      chips(['sure', 'think', 'guess'], v => T('conf_' + v), F.confidence[q.id], v => { F.confidence[q.id] = v; saveFollowDraft(); render(); })),
+      chips(['sure', 'think', 'guess'], v => T('conf_' + v), F.confidence[q.id], v => { F.confidence[q.id] = v; saveFollowDraft(); render(false); })),
     msg(),
     navRow(() => { if (F.q === 0) F.step = 3; else F.q--; render(); }, () => {
       if (!F.answers[q.id] || !F.confidence[q.id]) return (document.getElementById('fMsg').textContent = T('fAnswerRequired'));
