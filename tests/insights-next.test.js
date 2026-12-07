@@ -33,3 +33,10 @@ test('one person → singular; no ratings → no confidence line', () => {
   assert.ok(s.some(x => /1 journal /.test(x)));
   assert.ok(!s.some(x => /ready to use/.test(x)));
 });
+
+test('30-day follow-up lines: few came back, plans mostly not done', () => {
+  const base = { topics: [], hardest: null, followUp: 0, unmatched: 0, applyAvg: null, people: 10 };
+  assert.ok(nextSteps({ ...base, followup: { open: true, back: 2, notYetPct: 0 } }).some(x => /Only 2 of 10 people .*30-day/.test(x)));
+  assert.ok(nextSteps({ ...base, followup: { open: true, back: 8, notYetPct: 60 } }).some(x => /60% of planned activities are "Not yet"/.test(x)));
+  assert.ok(!nextSteps({ ...base, followup: { open: false, back: 0, notYetPct: 0 } }).some(x => /30-day/.test(x)));
+});

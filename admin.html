@@ -110,6 +110,8 @@
               <th>Quiz</th>
               <th>Score</th>
               <th title="Workshop topics this person named from memory in the journal (you match them in the side panel)">Recall ⓘ</th>
+              <th title="Score at the 30-day follow-up">Day 30</th>
+              <th title="Day-30 score minus training-day score, in points">Change</th>
               <th title="Scored 70% or more">70%+</th>
               <th title="People you marked for follow-up in the side panel">Follow up</th>
               <th>Date</th>
@@ -180,6 +182,10 @@
         <div id="panelJournal"></div>
       </div>
       <div class="panel-section">
+        <h3>30 days later</h3>
+        <div id="panelFollowup"></div>
+      </div>
+      <div class="panel-section">
         <h3>Multiple-choice answers</h3>
         <div id="panelAnswers"></div>
       </div>
@@ -230,6 +236,7 @@
   <script src="js/supabase-config.js"></script>
   <script src="js/i18n.js"></script>
   <script src="js/admin-bank.js"></script>
+  <script src="js/followup.js"></script>
   <script src="js/insights-next.js"></script>
   <script src="js/admin-insights.js"></script>
   <script src="js/journal.js"></script>

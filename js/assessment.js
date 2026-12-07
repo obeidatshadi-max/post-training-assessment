@@ -183,28 +183,7 @@ function validateEmail(e) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 }
 
-// Arabic-Indic (٠-٩) and Persian (۰-۹) digits → 0-9
-function toLatinDigits(s) {
-  return s
-    .replace(/[٠-٩]/g, d => String(d.charCodeAt(0) - 0x0660))
-    .replace(/[۰-۹]/g, d => String(d.charCodeAt(0) - 0x06F0));
-}
-
-// Accept the ways people really type an Iraqi number and store one form: 07XXXXXXXXX.
-// "+964 770 123 4567", "00964770...", "964770...", "770 123 4567", "٠٧٧٠١٢٣٤٥٦٧" all become "07701234567".
-function normalizeMobile(raw) {
-  let m = toLatinDigits(raw).replace(/[^\d+]/g, '');
-  m = m.replace(/^\+/, '');
-  if (m.startsWith('00964')) m = m.slice(5);
-  else if (m.startsWith('964')) m = m.slice(3);
-  if (/^7\d{9}$/.test(m)) m = '0' + m;
-  return m;
-}
-
-// Remove stray spaces (common when pasting) and lowercase.
-function normalizeEmail(raw) {
-  return toLatinDigits(raw).replace(/\s+/g, '').toLowerCase();
-}
+// toLatinDigits, normalizeMobile, normalizeEmail: js/contact.js
 
 // ── Registration ──────────────────────────────────
 async function handleStart() {

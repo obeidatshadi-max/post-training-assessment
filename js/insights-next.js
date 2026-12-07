@@ -16,6 +16,11 @@ function nextSteps(i) {
   else out.push('Nobody was sure of 2 or more wrong answers.');
   if (i.unmatched > 0) out.push('Match ' + plural(i.unmatched, 'journal', 'journals') + ' to topics to see what people remember (button in "Skills remembered").');
   if (typeof i.applyAvg === 'number' && i.applyAvg < 3.5) out.push('People feel only ' + i.applyAvg.toFixed(1) + ' / 5 ready to use this at work: plan practice or a follow-up.');
+  const f = i.followup;
+  if (f && f.open && i.people > 0 && f.back / i.people < 0.5)
+    out.push('Only ' + f.back + ' of ' + i.people + ' people did the 30-day follow-up: send the follow-up link again.');
+  if (f && f.back > 0 && f.notYetPct >= 50)
+    out.push(f.notYetPct + '% of planned activities are "Not yet" after 30 days: talk with the managers about support at work.');
   return out;
 }
 
