@@ -32,3 +32,21 @@ test('phonePollDelay: polls right when "get ready" ends so the buttons show at o
   assert.equal(phonePollDelay({ state: 'ready', ready_left: 0.4 }, false, 2), 3000);
   assert.equal(phonePollDelay(null, true, 0), 2000);
 });
+
+test('isOlderHostState: a slow poll never draws over a newer screen', () => {
+  const { isOlderHostState } = require('../js/live-common.js');
+  const s = (q_index, phase, state) => ({ q_index, phase, state: state || (phase === 'ready' ? 'question' : phase) });
+  assert.equal(isOlderHostState(s(0, 'question'), s(0, 'reveal')), true);
+  assert.equal(isOlderHostState(s(0, 'reveal'), s(1, 'ready')), true);
+  assert.equal(isOlderHostState(s(1, 'question'), s(1, 'ready')), false);
+  assert.equal(isOlderHostState(s(2, 'reveal'), s(2, 'ended')), true);
+  assert.equal(isOlderHostState(s(0, 'lobby'), null), false);
+  assert.equal(isOlderHostState(s(0, 'question'), s(0, 'question')), false);
+});
+
+test('cleanPlayerName: invisible characters and extra spaces removed', () => {
+  const { cleanPlayerName } = require('../js/live-common.js');
+  assert.equal(cleanPlayerName('​‌⁠﻿'), '');
+  assert.equal(cleanPlayerName('  Sara ​  Ali '), 'Sara Ali');
+  assert.equal(cleanPlayerName('علي‏'), 'علي');
+});

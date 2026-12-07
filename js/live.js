@@ -19,7 +19,12 @@ function toggleLiveLang() {
   lang = lang === 'en' ? 'ar' : 'en';
   localStorage.setItem('lang', lang);
   applyLiveLang();
-  if (last) render(last);
+  if (last) {                       // redraw in the new language; keep the running countdown
+    const keep = last, left = (deadline - Date.now()) / 1000;
+    last = null;
+    render(keep);
+    if (keep.state === 'question' || keep.state === 'ready') startCountdown(Math.max(0, left));
+  }
 }
 
 function applyLiveLang() {
@@ -48,7 +53,7 @@ function joinError(key) {
 // ── Join ──
 async function handleJoin() {
   const code = $('liveCode').value.replace(/\D/g, '');
-  const name = $('liveName').value.trim();
+  const name = cleanPlayerName($('liveName').value);
   if (code.length !== 6 || !name) return joinError('liveInvalid');
   joinError('');
   $('liveJoinBtn').disabled = true;
@@ -86,7 +91,10 @@ async function poll() {
     $('liveConn').hidden = true;
     if (data.state === 'kicked') return leave('liveNoGame');
     render(data);
-    if (data.state === 'ended') return;     // final screen stays; no more polling
+    if (data.state === 'ended') {           // final screen stays; no more polling
+      localStorage.removeItem(STORE);       // next visit starts at the join screen, not this old game
+      return;
+    }
   } catch (e) {
     errors++;
     if (errors >= 2) $('liveConn').hidden = false;
