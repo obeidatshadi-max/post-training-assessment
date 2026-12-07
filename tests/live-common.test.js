@@ -23,3 +23,12 @@ test('joinUrl + option styles', () => {
   assert.equal(joinUrl('123456'), 'https://post-training-assessment.netlify.app/live.html?c=123456');
   assert.deepEqual(Object.keys(OPTION_STYLE), ['a', 'b', 'c', 'd']);
 });
+
+test('phonePollDelay: polls right when "get ready" ends so the buttons show at once', () => {
+  const { phonePollDelay } = require('../js/live-common.js');
+  assert.equal(phonePollDelay({ state: 'ready', ready_left: 0.4 }, false, 0), 450);
+  assert.equal(phonePollDelay({ state: 'ready', ready_left: 3 }, false, 0), 1000);
+  assert.equal(phonePollDelay({ state: 'question' }, false, 0), 1000);
+  assert.equal(phonePollDelay({ state: 'ready', ready_left: 0.4 }, false, 2), 3000);
+  assert.equal(phonePollDelay(null, true, 0), 2000);
+});

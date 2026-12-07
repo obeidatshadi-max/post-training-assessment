@@ -38,3 +38,11 @@ test('compareRows: same people only, activity counts', () => {
   assert.deepEqual(c.activities.month, { done: 1, partly: 1, not: 0 });
   assert.deepEqual(c.activities.quarter, { done: 0, partly: 0, not: 1 });
 });
+
+test('draftOwner: same person → same key; another person on the same phone → different', () => {
+  const { draftOwner } = require('../js/contact.js');
+  assert.equal(draftOwner('07701234567', 'Sara'), draftOwner('07701234567', ' sara '));
+  assert.notEqual(draftOwner('07701234567', 'Sara'), draftOwner('07709999999', 'Sara'));
+  assert.notEqual(draftOwner('07701234567', 'Sara'), draftOwner('07701234567', 'Mona'));
+  assert.ok(!draftOwner('07701234567', 'Sara').includes('0770'));
+});

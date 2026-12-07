@@ -49,7 +49,7 @@ const I18N = {
     liveLeave: 'Leave game',
     fLocked: 'Too many tries with this number. Please wait one hour, or ask your trainer.',
     fError: 'Something went wrong. Check your internet and try again.',
-    fQuarter: 'In 3 months', fMonth: 'This month', fWeek: 'Next week',
+    fQuarter: 'Next quarter', fMonth: 'Next month', fWeek: 'Next week',   // same words as the day-1 journal
     fSkillPh: 'A skill you remember',
     fAnswerRequired: 'Please choose an answer and how sure you are.',
     fTitle: '30 days later',
@@ -204,7 +204,7 @@ const I18N = {
     liveLeave: 'مغادرة اللعبة',
     fLocked: 'محاولات كثيرة بهذا الرقم. يرجى الانتظار ساعة، أو اسأل المدرب.',
     fError: 'حدث خطأ. تحقق من الإنترنت وحاول مرة أخرى.',
-    fQuarter: 'خلال 3 أشهر', fMonth: 'هذا الشهر', fWeek: 'الأسبوع القادم',
+    fQuarter: 'الربع القادم', fMonth: 'الشهر القادم', fWeek: 'الأسبوع القادم',
     fSkillPh: 'مهارة تتذكرها',
     fAnswerRequired: 'يرجى اختيار إجابة ومدى تأكدك.',
     fTitle: 'بعد 30 يوماً',

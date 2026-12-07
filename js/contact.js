@@ -28,4 +28,12 @@ function contactKey(raw) {
   return s.includes('@') ? normalizeEmail(s) : normalizeMobile(s);
 }
 
-if (typeof module !== 'undefined') module.exports = { toLatinDigits, normalizeMobile, normalizeEmail, contactKey };
+// Short one-way tag for "whose draft is this" on a shared phone (the draft never stores the contact itself)
+function draftOwner(contact, firstName) {
+  const s = String(contact || '') + '|' + String(firstName || '').trim().toLowerCase();
+  let h = 0x811c9dc5;                                  // FNV-1a, 32 bit
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; }
+  return h.toString(36);
+}
+
+if (typeof module !== 'undefined') module.exports = { toLatinDigits, normalizeMobile, normalizeEmail, contactKey, draftOwner };
