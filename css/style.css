@@ -1093,6 +1093,9 @@ tr:hover td {
 .pick-btn { background: #fff; border: 1px solid var(--border); border-radius: 8px; min-width: 32px; min-height: 32px; cursor: pointer; font-family: inherit; font-size: 0.85rem; }
 .pick-btn:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
 .pick-btn:disabled { opacity: 0.35; cursor: default; }
+.pick-answer { display: block; color: var(--success) !important; margin-top: 2px; }
+.pick-edit { padding: 12px; border: 2px solid var(--primary); border-radius: 10px; margin: 6px; background: #fff; }
+.pick-edit-head { font-weight: 700; margin-bottom: 8px; color: var(--primary); }
 .pick-add { padding: 0 10px; color: var(--primary); font-weight: 600; }
 .pick-toolbar { display: flex; gap: 8px; margin-bottom: 8px; }
 .pick-toolbar select { flex: 1; }
