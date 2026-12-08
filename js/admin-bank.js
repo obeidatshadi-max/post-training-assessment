@@ -178,15 +178,19 @@ function field(label, input, hint) {
 }
 
 // ── Question editor ───────────────────────────────
-function openQuestionEditor(q) {
+// The form is shared by the bank editor (side panel) and the inline editor
+// inside a quiz. read() returns { error } or { record }.
+function buildQuestionForm(q) {
   const opts = KEYS.map(k => (q && q.options.find(o => o.key === k)) || { key: k, en: '', ar: '' });
-  const topicIn = el('input', { type: 'text', list: 'topicList', value: q ? q.topic : '', placeholder: 'e.g. Objection Handling' });
-  const topicList = el('datalist', { id: 'topicList' }, topics().map(t => el('option', { value: t })));
+  const listId = 'topicList' + Math.random().toString(36).slice(2, 7);
+  const topicIn = el('input', { type: 'text', list: listId, value: q ? q.topic : '', placeholder: 'e.g. Objection Handling' });
+  const topicList = el('datalist', { id: listId }, topics().map(t => el('option', { value: t })));
   const enIn = el('textarea', { class: 'notes-textarea', rows: 2 }); enIn.value = q ? q.en : '';
   const arIn = el('textarea', { class: 'notes-textarea', rows: 2, dir: 'rtl' }); arIn.value = q ? q.ar : '';
+  const radioName = 'correctKey' + listId;
 
   const optRows = opts.map(o => {
-    const radio = el('input', { type: 'radio', name: 'correctKey', value: o.key, checked: !!(q && q.correct === o.key) });
+    const radio = el('input', { type: 'radio', name: radioName, value: o.key, checked: !!(q && q.correct === o.key) });
     const oEn = el('input', { type: 'text', value: o.en, placeholder: 'Option ' + o.key.toUpperCase() + ' (English)' });
     const oAr = el('input', { type: 'text', value: o.ar, dir: 'rtl', placeholder: 'الخيار ' + o.key.toUpperCase() });
     const row = el('div', { class: 'option-edit' },
@@ -195,30 +199,44 @@ function openQuestionEditor(q) {
     return { key: o.key, radio, oEn, oAr, row };
   });
 
-  const used = q ? sessionsUsing(q.id) : [];
-  const body = el('div', {},
+  const node = el('div', {},
     field('Topic', topicIn, 'Pick an existing topic or type a new one.'), topicList,
     field('Question (English)', enIn),
     field('Question (Arabic)', arIn, 'Optional — English is shown if empty.'),
     el('div', { class: 'form-group' },
       el('label', { text: 'Answers — tick the correct one' }),
-      optRows.map(r => r.row)),
-    used.length ? el('p', { class: 'field-hint', text: 'Used in: ' + used.map(s => s.name).join(', ') + '. Changes apply to new takers; past results keep the old wording.' }) : null);
+      optRows.map(r => r.row)));
 
-  openEditor(q ? 'Edit Question' : 'Add Question', body, async () => {
+  function read() {
     const correct = optRows.find(r => r.radio.checked);
-    const record = {
+    return checkQuestionRecord({
       topic: topicIn.value.trim() || 'General',
       en: enIn.value.trim(),
       ar: arIn.value.trim(),
       options: optRows.map(r => ({ key: r.key, en: r.oEn.value.trim(), ar: r.oAr.value.trim() })),
       correct: correct ? correct.key : null,
       updated_at: new Date().toISOString()
-    };
-    if (!record.en) return 'Please write the question in English.';
-    if (record.options.some(o => !o.en)) return 'Please fill all 4 answers in English.';
-    if (!record.correct) return 'Please tick the correct answer.';
+    });
+  }
+  return { node, read };
+}
 
+function checkQuestionRecord(record) {
+  if (!record.en) return { error: 'Please write the question in English.' };
+  if (record.options.some(o => !o.en)) return { error: 'Please fill all 4 answers in English.' };
+  if (!record.correct) return { error: 'Please tick the correct answer.' };
+  return { record };
+}
+
+function openQuestionEditor(q) {
+  const form = buildQuestionForm(q);
+  const used = q ? sessionsUsing(q.id) : [];
+  const body = el('div', {}, form.node,
+    used.length ? el('p', { class: 'field-hint', text: 'Used in: ' + used.map(s => s.name).join(', ') + '. Changes apply to new takers; past results keep the old wording.' }) : null);
+
+  openEditor(q ? 'Edit Question' : 'Add Question', body, async () => {
+    const { error, record } = form.read();
+    if (error) return error;
     const res = q
       ? await db.from('pta_questions').update(record).eq('id', q.id).select().single()
       : await db.from('pta_questions').insert(record).select().single();
@@ -229,6 +247,32 @@ function openQuestionEditor(q) {
     renderSessions();
     return null;
   });
+}
+
+// Edit a question from inside a quiz.
+// scope 'all'  = change the bank question (every quiz that uses it changes).
+// scope 'this' = save a copy and put it in this quiz at the same place.
+// If the quiz is already saved (session), the swap is saved at once so the
+// copy is never left unused. Returns { error } or { selected }.
+async function saveQuestionInQuiz(q, record, scope, selected, index, session) {
+  if (scope === 'all') {
+    const res = await db.from('pta_questions').update(record).eq('id', q.id).select().single();
+    if (res.error) return { error: res.error.message };
+    Object.assign(q, res.data);
+    return { selected };
+  }
+  const ins = await db.from('pta_questions').insert(record).select().single();
+  if (ins.error) return { error: ins.error.message };
+  BANK.push(ins.data);
+  const next = selected.slice();
+  next[index] = ins.data.id;
+  if (session) {
+    const saved = (session.question_ids || []).map(id => (id === q.id ? ins.data.id : id));
+    const up = await db.from('pta_sessions').update({ question_ids: saved }).eq('id', session.id).select().single();
+    if (up.error) return { error: up.error.message };
+    Object.assign(session, up.data);
+  }
+  return { selected: next };
 }
 
 // ── Sessions list ─────────────────────────────────
@@ -395,6 +439,7 @@ function slugify(name) {
 // ── Session editor ────────────────────────────────
 function openSessionEditor(s) {
   let selected = s ? [...(s.question_ids || [])] : [];
+  let editingIndex = -1;   // question row open for editing inside this quiz
   const nameIn = el('input', { type: 'text', value: s ? s.name : '', placeholder: 'e.g. Objection Handling — Baghdad, Jan 2027' });
   const dateIn = el('input', { type: 'date', value: s && s.session_date ? s.session_date : '' });
   const slugIn = el('input', { type: 'text', value: s ? s.slug : '', placeholder: 'auto from name', dir: 'ltr' });
@@ -420,16 +465,21 @@ function openSessionEditor(s) {
     selectedBox.replaceChildren(...(selected.length ? selected.map((id, i) => {
       const q = BANK.find(x => x.id === id);
       const gone = !q || q.archived;
+      if (i === editingIndex && q) return inlineEditor(q, i);
+      const correct = q ? (q.options || []).find(o => o.key === q.correct) : null;
       return el('div', { class: 'pick-row' + (gone ? ' archived' : '') },
         el('span', { class: 'pick-num', text: String(i + 1) }),
         el('span', { class: 'pick-text', text: q ? q.en : '(deleted question)' },
-          el('small', { text: q ? ' · ' + q.topic + (gone ? ' · removed, not shown in quiz' : '') : '' })),
+          el('small', { text: q ? ' · ' + q.topic + (gone ? ' · removed, not shown in quiz' : '') : '' }),
+          correct ? el('small', { class: 'pick-answer', text: '✓ ' + correct.key.toUpperCase() + ') ' + correct.en }) : null),
+        q && !gone ? el('button', { class: 'pick-btn', title: 'Edit question and answers', text: '✎',
+          onclick: () => { editingIndex = i; renderPicker(); } }) : null,
         el('button', { class: 'pick-btn', title: 'Move up', text: '↑', disabled: i === 0,
-          onclick: () => { [selected[i - 1], selected[i]] = [selected[i], selected[i - 1]]; renderPicker(); } }),
+          onclick: () => { [selected[i - 1], selected[i]] = [selected[i], selected[i - 1]]; editingIndex = -1; renderPicker(); } }),
         el('button', { class: 'pick-btn', title: 'Move down', text: '↓', disabled: i === selected.length - 1,
-          onclick: () => { [selected[i + 1], selected[i]] = [selected[i], selected[i + 1]]; renderPicker(); } }),
+          onclick: () => { [selected[i + 1], selected[i]] = [selected[i], selected[i + 1]]; editingIndex = -1; renderPicker(); } }),
         el('button', { class: 'pick-btn', title: 'Take out', text: '✕',
-          onclick: () => { selected.splice(i, 1); renderPicker(); } }));
+          onclick: () => { selected.splice(i, 1); editingIndex = -1; renderPicker(); } }));
     }) : [el('div', { class: 'empty-note', text: 'No questions yet — add from the bank below.' })]));
 
     const topic = topicSel.value;
@@ -441,6 +491,42 @@ function openSessionEditor(s) {
       : [el('div', { class: 'empty-note', text: 'Nothing left to add for this topic.' })]));
     addAllBtn.disabled = !avail.length;
     addAllBtn._avail = avail;
+  }
+  function inlineEditor(q, i) {
+    const form = buildQuestionForm(q);
+    const others = sessionsUsing(q.id).filter(x => !s || x.id !== s.id);
+    const scopeName = 'scope' + i;
+    const thisIn = el('input', { type: 'radio', name: scopeName, value: 'this', checked: true });
+    const allIn = el('input', { type: 'radio', name: scopeName, value: 'all' });
+    const err = el('div', { class: 'error-msg' });
+    const saveBtn = el('button', { class: 'btn btn-primary btn-sm', text: 'Save question' });
+    saveBtn.addEventListener('click', async () => {
+      err.classList.remove('visible');
+      const { error, record } = form.read();
+      if (error) { err.textContent = error; err.classList.add('visible'); return; }
+      saveBtn.disabled = true;
+      const scope = others.length && thisIn.checked ? 'this' : 'all';
+      const res = await saveQuestionInQuiz(q, record, scope, selected, i, s);
+      saveBtn.disabled = false;
+      if (res.error) { err.textContent = 'Save failed: ' + res.error; err.classList.add('visible'); return; }
+      selected = res.selected;
+      editingIndex = -1;
+      fillTopicFilter();
+      renderQuestions();
+      renderSessions();
+      renderPicker();
+    });
+    return el('div', { class: 'pick-edit' },
+      el('div', { class: 'pick-edit-head', text: 'Question ' + (i + 1) }),
+      form.node,
+      others.length ? el('div', { class: 'form-group' },
+        el('label', { text: 'This question is also in: ' + others.map(x => x.name).join(', ') }),
+        el('label', { class: 'check-label' }, thisIn, ' Change it only in this quiz (saves a copy)'),
+        el('label', { class: 'check-label' }, allIn, ' Change it in every quiz')) : null,
+      el('p', { class: 'field-hint', text: 'Saved straight away. Past results keep the old wording.' }),
+      err,
+      el('div', { class: 'pick-toolbar' }, saveBtn,
+        el('button', { class: 'btn btn-outline btn-sm', text: 'Cancel', onclick: () => { editingIndex = -1; renderPicker(); } })));
   }
   const addAllBtn = el('button', { class: 'btn btn-outline btn-sm', text: 'Add all shown' });
   addAllBtn.addEventListener('click', () => { selected.push(...addAllBtn._avail.map(q => q.id)); renderPicker(); });
