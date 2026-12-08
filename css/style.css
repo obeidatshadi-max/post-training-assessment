@@ -1293,3 +1293,23 @@ tr:hover td {
 .match-person { border-top: 1px solid var(--border); padding: 10px 0; }
 .match-name { font-weight: 700; margin-bottom: 6px; }
 .item-followup { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border); }
+
+/* ── Trainer page on phones ── */
+/* Editing a question inside a quiz: let the list grow so there is one scroll, not two. */
+.pick-list:has(.pick-edit) { max-height: none; }
+
+@media (max-width: 640px) {
+  /* Results: each row becomes a card; label on the left, value on the right. */
+  .results-table thead { display: none; }
+  .results-table, .results-table tbody, .results-table tr, .results-table td { display: block; width: 100%; }
+  .results-table tr { padding: 12px 14px; border-bottom: 1px solid var(--border); cursor: pointer; }
+  .results-table tr:last-child { border-bottom: none; }
+  .results-table td { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border: none; text-align: end; }
+  .results-table td::before { content: attr(data-label); color: var(--muted); font-size: 0.78rem; font-weight: 600; text-align: start; flex-shrink: 0; }
+  .results-table td.cell-name { font-weight: 700; font-size: 1rem; padding-bottom: 6px; text-align: start; }
+  .results-table td.cell-name::before { content: none; }
+  .results-table tr:hover td { background: none; }
+
+  /* Reflection questions in the quiz editor: one box per line. */
+  .open-q-pair { grid-template-columns: 1fr; }
+}
