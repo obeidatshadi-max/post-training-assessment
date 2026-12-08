@@ -114,6 +114,9 @@ function applyFilters() {
   renderTable(filtered);
 }
 
+// Same order as the <th> cells in admin.html.
+const RESULT_LABELS = ['Name', 'Company', 'Contact', 'Quiz', 'Score', 'Recall', 'Day 30', 'Change', '70%+', 'Follow up', 'Date'];
+
 function renderTable(rows) {
   const tbody = document.getElementById('tableBody');
   const empty = document.getElementById('tableEmpty');
@@ -171,6 +174,9 @@ function renderTable(rows) {
     tr.appendChild(autoTd);
     tr.appendChild(trainerTd);
     tr.appendChild(dateTd);
+    // Labels for the phone card layout (css: .results-table at max-width 640px).
+    RESULT_LABELS.forEach((label, i) => { if (tr.children[i]) tr.children[i].dataset.label = label; });
+    nameTd.className = 'cell-name';
     tr.addEventListener('click', () => openPanel(r));
     tbody.appendChild(tr);
   });
